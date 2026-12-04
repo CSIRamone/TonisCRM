@@ -1,0 +1,20 @@
+# Regras do gitleaks: padrão + segredos específicos do Toni's CRM.
+title = "tonis-crm"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mercadopago-access-token"
+description = "Access token do Mercado Pago (produção APP_USR- ou teste TEST-)"
+regex = '''\b(?:APP_USR|TEST)-\d{10,20}-\d{6}-[a-f0-9]{32}-\d{6,12}\b'''
+keywords = ["app_usr-", "test-"]
+
+[[rules]]
+id = "mercadopago-webhook-secret"
+description = "Segredo de assinatura de webhook do Mercado Pago atribuído no código"
+regex = '''(?i)(?:mercadopago|mp)[._-]?webhook[._-]?secret\s*[:=]\s*["']?([a-f0-9]{32,128})'''
+secretGroup = 1
+keywords = ["webhook"]
+
+# Chaves privadas (PEM) já são cobertas pela regra padrão private-key.

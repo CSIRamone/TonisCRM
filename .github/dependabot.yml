@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera 7 dias após a publicação: versões maliciosas costumam ser retiradas antes.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera 7 dias após a publicação: versões maliciosas costumam ser retiradas antes.
+    cooldown:
+      default-days: 7
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+    # Espera 7 dias após a publicação: versões maliciosas costumam ser retiradas antes.
+    cooldown:
+      default-days: 7

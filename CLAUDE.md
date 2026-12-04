@@ -235,7 +235,13 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 
 **Repositórios git:** criados na branch `main` nas duas pastas, sem remoto.
 
+**Gates de segurança (04/12/2026):** nos dois repositórios, no CI e em `scripts/security-check.sh`.
+- Backend: SpotBugs + FindSecBugs no `verify` (exceções justificadas em `config/spotbugs/exclude.xml`), SBOM CycloneDX + OSV-Scanner (169 pacotes), gitleaks com regras do Mercado Pago, zizmor.
+- App: OSV-Scanner no `pubspec.lock`, gitleaks, zizmor; análise estrita do Dart como SAST.
+- Dependabot com 7 dias de espera. Imagens dos gates pinadas por digest (atualização manual).
+- Cada gate foi testado contra uma falha plantada (segredo, SQL injection, log4j 2.14.1).
+- Pendente da seção 6.12: rate limit, webhook forjado/replay e divergência de valor (entram com as iterações de login e Pix); pentest externo antes do lançamento.
+
 **Falta na iteração 0:**
-- Gates de segurança no CI: SAST, varredura de segredos e de dependências.
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
 - Rechecar o `client-config` quando o app volta do segundo plano.

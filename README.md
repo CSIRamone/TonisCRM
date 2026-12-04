@@ -53,6 +53,12 @@ Para o app web chamar a API pelo navegador, a origem dele precisa estar em
 O padrão é `false`, então a build iOS nunca contém tela de pagamento (Apple 2.5.19/3.1.1).
 O servidor ainda decide a superfície (`billing.surface`) e o app aplica o menor privilégio.
 
+## Gates de segurança
+
+Rodam no CI (`.github/workflows/flutter.yml`) e localmente com `./scripts/security-check.sh`:
+OSV-Scanner no `pubspec.lock`, gitleaks no histórico completo (regras em `.gitleaks.toml`)
+e zizmor nos workflows. A análise estática estrita do Dart faz o papel de SAST.
+
 ## Design system "Concreto"
 
 `lib/core/design_system/design_system.dart` exporta tema, cores, espaçamentos e componentes

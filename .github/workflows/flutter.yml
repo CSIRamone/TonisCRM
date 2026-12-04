@@ -12,12 +12,19 @@ concurrency:
   group: flutter-${{ github.ref }}
   cancel-in-progress: true
 
+# Actions pinadas por SHA e imagens por digest (seção 6.10 do plano).
+# O Dependabot atualiza as actions; as imagens Docker são atualizadas à mão.
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  OSV_IMAGE: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+
 jobs:
   check:
+    name: Format, análise, testes e build web
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Actions pinadas por SHA (seção 6.10 do plano).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -31,6 +38,8 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
       - name: Formatação
         run: dart format --output=none --set-exit-if-changed .
+      # Análise estática estrita (strict-casts/inference/raw-types + lints) faz o papel
+      # de SAST no Dart; não há analisador de segurança maduro para Dart.
       - run: flutter analyze
       - run: flutter test
       # Web: CanvasKit e fontes servidos pelo próprio app; UI de cobrança compilada.
@@ -38,3 +47,37 @@ jobs:
         run: flutter build web --release --no-web-resources-cdn --dart-define=TONIS_BILLING_UI=true
       - name: Build web não usa CanvasKit da CDN
         run: grep -q '"useLocalCanvasKit":true' build/web/flutter_bootstrap.js
+
+  dependencies:
+    name: Vulnerabilidades nas dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner (pubspec.lock)
+        run: docker run --rm -v "$PWD:/src:ro" "$OSV_IMAGE" scan source /src/pubspec.lock
+
+  secrets:
+    name: Varredura de segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (histórico completo, regras em .gitleaks.toml)
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --no-banner
+
+  workflows:
+    name: Auditoria dos workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor
+        run: docker run --rm -v "$PWD:/repo:ro" "$ZIZMOR_IMAGE" --offline /repo/.github
