@@ -1,0 +1,3 @@
+tags:
+  live:
+    # Testes contra a API real; pulados sem TONIS_LIVE_API.

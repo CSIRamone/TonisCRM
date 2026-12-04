@@ -231,7 +231,11 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 
 **Problema conhecido:** `flutter test` quebra localmente porque a pasta se chama `Toni'sCRM` (bug do Flutter com apóstrofo no caminho). Solução: renomear a pasta.
 
+**Cliente HTTP (04/12/2026):** `ApiClient` escrito à mão sobre `package:http` (problem+json → `ApiProblem`, rede → `NetworkFailure`, 401 sem corpo → `unauthenticated`), URL por `TONIS_API_BASE_URL` (release exige HTTPS), `ClientConfigRepository`, providers e `UpdateGateScope` (tela de atualização obrigatória; link de APK só HTTPS e só Android; offline não bloqueia). Teste ponta a ponta em `test/live` (`TONIS_LIVE_API`). Backend ganhou CORS por lista explícita (`TONIS_WEB_ALLOWED_ORIGINS`, sem curinga). App: 51 testes; backend: 71.
+
+**Repositórios git:** criados na branch `main` nas duas pastas, sem remoto.
+
 **Falta na iteração 0:**
-- Cliente HTTP no Flutter (gerado do OpenAPI ou escrito à mão) consumindo `client-config`, com tela de "atualização obrigatória" (Android, APK direto).
 - Gates de segurança no CI: SAST, varredura de segredos e de dependências.
-- Repositórios git (nenhuma das duas pastas é repositório ainda).
+- Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
+- Rechecar o `client-config` quando o app volta do segundo plano.

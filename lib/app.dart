@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/concrete_theme.dart';
+import 'features/app_update/presentation/update_required_page.dart';
 
 class TonisCrmApp extends ConsumerWidget {
   const TonisCrmApp({super.key});
@@ -19,6 +20,8 @@ class TonisCrmApp extends ConsumerWidget {
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) =>
+          UpdateGateScope(child: child ?? const SizedBox.shrink()),
     );
   }
 }

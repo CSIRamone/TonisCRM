@@ -22,6 +22,25 @@ flutter test
 > `Toni'sCRM`): o Flutter gera código com o caminho sem escapar. Renomeie a pasta (ex.
 > `tonis-crm-app`) ou rode os testes de uma cópia em outro caminho. O CI não é afetado.
 
+## API
+
+O app fala com o `tonis-crm-api` pela URL de `--dart-define=TONIS_API_BASE_URL`
+(padrão `http://localhost:8080`; no emulador Android use `http://10.0.2.2:8080`).
+Build de release recusa URL que não seja HTTPS.
+
+Na abertura, o app consulta `GET /v1/meta/client-config`. Se a versão instalada for menor
+que a mínima, mostra a tela de atualização obrigatória (no Android, com o link HTTPS do
+APK). Sem conexão, o app segue normalmente.
+
+Teste ponta a ponta contra a API real (suba a API antes com `./mvnw spring-boot:test-run`):
+
+```bash
+TONIS_LIVE_API=http://localhost:8080 flutter test test/live
+```
+
+Para o app web chamar a API pelo navegador, a origem dele precisa estar em
+`TONIS_WEB_ALLOWED_ORIGINS` no backend (ex. `http://localhost:5173`).
+
 ## Builds
 
 | Plataforma | Comando |
