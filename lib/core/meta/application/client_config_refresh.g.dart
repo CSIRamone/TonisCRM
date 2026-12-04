@@ -103,7 +103,7 @@ final class ClientConfigRefresherProvider
 }
 
 String _$clientConfigRefresherHash() =>
-    r'1d7daa9a152ecfa86ec1dc27b10c83d803a992a4';
+    r'f4b8c21d4171c86f9f34bb16547c86b203a3deaf';
 
 /// Guarda o momento da última consulta bem-sucedida e reconsulta ao voltar ao app.
 ///

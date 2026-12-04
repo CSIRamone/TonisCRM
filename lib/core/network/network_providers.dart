@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../session/session.dart';
 import 'api_client.dart';
 import 'api_config.dart';
 
@@ -18,5 +19,7 @@ ApiClient apiClient(Ref ref) {
   return ApiClient(
     baseUrl: parseApiBaseUrl(kApiBaseUrl),
     httpClient: ref.watch(httpClientProvider),
+    // Lido a cada requisição: trocar de sessão não recria o cliente.
+    accessToken: () => ref.read(sessionControllerProvider)?.accessToken,
   );
 }

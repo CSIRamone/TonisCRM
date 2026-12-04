@@ -112,6 +112,76 @@ void main() {
     );
   });
 
+  group('escrita e autenticação', () {
+    test('envia Bearer da sessão, corpo JSON e Idempotency-Key', () async {
+      late http.Request seen;
+      final api = ApiClient(
+        baseUrl: Uri.parse('http://api.test'),
+        accessToken: () => 'tok-123',
+        httpClient: MockClient((req) async {
+          seen = req;
+          return _json(201, {'inviteId': 'i-1'});
+        }),
+      );
+
+      final body = await api.send(
+        'POST',
+        '/v1/invites',
+        body: {'email': 'ana@empresa.test', 'role': 'SELLER'},
+        idempotencyKey: 'k-1',
+      );
+
+      expect(body, {'inviteId': 'i-1'});
+      expect(seen.method, 'POST');
+      expect(seen.headers['Authorization'], 'Bearer tok-123');
+      expect(seen.headers['Idempotency-Key'], 'k-1');
+      expect(seen.headers['Content-Type'], startsWith('application/json'));
+      expect(jsonDecode(seen.body), {
+        'email': 'ana@empresa.test',
+        'role': 'SELLER',
+      });
+    });
+
+    test('sem sessão não manda Authorization', () async {
+      late http.Request seen;
+      final api = _client((req) async {
+        seen = req;
+        return _json(200, {});
+      });
+      await api.getJson('/v1/x');
+      expect(seen.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('204 devolve null', () async {
+      final api = _client((_) async => http.Response('', 204));
+      expect(await api.send('DELETE', '/v1/members/m-1'), isNull);
+    });
+
+    test('lista JSON e tipo errado', () async {
+      final api = _client((_) async => _json(200, [1, 2]));
+      expect(await api.getJsonList('/v1/catalog/plans'), [1, 2]);
+      await expectLater(
+        api.getJson('/v1/catalog/plans'),
+        throwsA(isA<UnexpectedResponse>()),
+      );
+    });
+
+    test('problem+json em escrita vira ApiProblem', () async {
+      final api = _client(
+        (_) async => _json(409, {
+          'code': 'seat-limit-reached',
+          'title': 'x',
+        }, type: 'application/problem+json'),
+      );
+      await expectLater(
+        api.send('POST', '/v1/invites', body: {}),
+        throwsA(
+          isA<ApiProblem>().having((p) => p.code, 'code', 'seat-limit-reached'),
+        ),
+      );
+    });
+  });
+
   group('URL base', () {
     test('release exige HTTPS', () {
       expect(

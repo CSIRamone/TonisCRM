@@ -264,7 +264,33 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 - Novo gate no contrato: acesso anônimo de cada rota bate com o `security` do contrato (rota pública esquecida ou aberta por engano quebra o build).
 - Limitação conhecida: como sempre existe exatamente um ORG_OWNER, a trava de "último admin" hoje não é alcançável pela API. Ela fica como defesa para a futura transferência de titularidade.
 - O aceite de convite existe só no serviço. O endpoint entra com o login (identity).
-- Falta na iteração 1: telas do app (planos, assinatura, equipe) consumindo esses endpoints.
+
+**Iteração 1, app (04/12/2026):** verde (96 testes, análise e gates).
+- Rotas: `/` (início provisório), `/cobranca` (assinatura), `/equipe`, `/design` (galeria).
+- `ApiClient` agora:
+  - Manda `Authorization: Bearer` lido da sessão a cada requisição.
+  - Faz POST/PATCH/DELETE e envia `Idempotency-Key`.
+  - Devolve `null` em 204.
+- Sessão (`SessionController`) só em memória e vazia até o login. Sem sessão, as telas pedem login.
+- `/cobranca`:
+  - Admin vê selo de estado, plano, prazos e vagas. Os prazos usam o fuso de São Paulo, não o do aparelho.
+  - Os demais veem só a visão neutra ("há pendência, avise o admin" e a data de corte).
+  - Os planos com preço ficam dentro de `if (kBillingUiCompiled)` e exigem superfície ≠ infoOnly. Mostram a economia anual e marcam o plano que não cabe nas vagas em uso.
+  - Ainda sem botão de pagar (checkout na iteração 3).
+- `/equipe`: vagas, membros (marca "você"), convites, convidar, revogar, alterar papel e remover. Tudo com confirmação.
+  - `TeamRules` espelha as regras do servidor só para esconder ações; quem decide é o servidor.
+  - Mensagens em pt-BR pelo código do problema (`problemMessage`).
+  - A chave de idempotência do convite se repete na nova tentativa com os mesmos dados e muda se o e-mail ou o papel mudar.
+- Retry automático do Riverpod só para falha de rede (até 3 vezes); 403/409 aparecem na hora.
+- `scripts/check-billing-exclusion.sh` (no CI) compila o web com e sem `TONIS_BILLING_UI` e confere que os textos de preço somem sem a flag.
+  - Usa a sonda `tool/billing_probe/main.dart`, que preenche a sessão em tempo de execução. Sem login, o dart2js prova que a sessão é sempre nula e remove as telas logadas inteiras, o que faria qualquer check passar sem provar nada.
+  - O check também falha se os marcadores não aparecerem nem com a flag.
+- Testes ao vivo (`test/live`) cobrem o catálogo do seed e o 401 de assinatura e equipe sem token.
+- Pendências para o login:
+  - Fluxo de MFA ao receber `step-up-required`. Hoje só aparece a mensagem.
+  - Tela de aceite de convite.
+  - Guardar o token em armazenamento seguro.
+  - Testar as telas manualmente contra a API real. Sem login não há token, e o plano proíbe token por dart-define.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).

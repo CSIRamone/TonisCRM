@@ -50,6 +50,21 @@ Para o app web chamar a API pelo navegador, a origem dele precisa estar em
 O padrão é `false`, então a build iOS nunca contém tela de pagamento (Apple 2.5.19/3.1.1).
 O servidor ainda decide a superfície (`billing.surface`) e o app aplica o menor privilégio.
 
+`./scripts/check-billing-exclusion.sh` prova isso: compila o web com e sem a flag e procura
+textos que só existem na UI de planos. Ele roda no CI. Se mudar esses textos, atualize os
+marcadores do script; o script falha se não os encontrar nem na build com a flag.
+
+## Telas
+
+| Rota | Tela |
+|---|---|
+| `/cobranca` | Assinatura: visão completa para admin, aviso neutro para os demais papéis |
+| `/equipe` | Vagas, membros, convites e papéis (só admin) |
+| `/design` | Galeria do design system |
+
+Elas precisam de sessão, que só existe depois do login (próxima iteração). Até lá, mostram
+"Entre na sua conta". Os testes de widget usam repositórios falsos (`test/features/fakes.dart`).
+
 ## Gates de segurança
 
 Rodam no CI (`.github/workflows/flutter.yml`) e localmente com `./scripts/security-check.sh`:
