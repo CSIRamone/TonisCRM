@@ -26,7 +26,8 @@ Build de release recusa URL que não seja HTTPS.
 
 Na abertura, o app consulta `GET /v1/meta/client-config`. Se a versão instalada for menor
 que a mínima, mostra a tela de atualização obrigatória (no Android, com o link HTTPS do
-APK). Sem conexão, o app segue normalmente.
+APK). Sem conexão, o app segue normalmente. Ao voltar do segundo plano, o app consulta de
+novo se a última consulta tiver 5 minutos ou mais (ou tiver falhado).
 
 Teste ponta a ponta contra a API real (suba a API antes com `./mvnw spring-boot:test-run`):
 

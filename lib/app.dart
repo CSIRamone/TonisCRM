@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/meta/presentation/client_config_lifecycle.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/concrete_theme.dart';
 import 'features/app_update/presentation/update_required_page.dart';
@@ -20,8 +21,9 @@ class TonisCrmApp extends ConsumerWidget {
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) =>
-          UpdateGateScope(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => ClientConfigLifecycle(
+        child: UpdateGateScope(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

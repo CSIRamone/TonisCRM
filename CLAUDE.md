@@ -233,6 +233,8 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 
 **Cliente HTTP (04/12/2026):** `ApiClient` escrito à mão sobre `package:http` (problem+json → `ApiProblem`, rede → `NetworkFailure`, 401 sem corpo → `unauthenticated`), URL por `TONIS_API_BASE_URL` (release exige HTTPS), `ClientConfigRepository`, providers e `UpdateGateScope` (tela de atualização obrigatória; link de APK só HTTPS e só Android; offline não bloqueia). Teste ponta a ponta em `test/live` (`TONIS_LIVE_API`). Backend ganhou CORS por lista explícita (`TONIS_WEB_ALLOWED_ORIGINS`, sem curinga). App: 51 testes; backend: 71.
 
+**Reconsulta ao voltar ao app (04/12/2026):** `ClientConfigRefresher` reconsulta o `client-config` na volta do segundo plano se o último sucesso tiver 5 min ou mais, ou se a última tentativa falhou; o valor anterior segue valendo durante a consulta. App: 58 testes.
+
 **Repositórios git:** criados na branch `main` nas duas pastas, sem remoto.
 
 **Gates de segurança (04/12/2026):** nos dois repositórios, no CI e em `scripts/security-check.sh`.
@@ -244,4 +246,3 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
-- Rechecar o `client-config` quando o app volta do segundo plano.
