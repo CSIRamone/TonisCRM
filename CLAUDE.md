@@ -1,0 +1,237 @@
+# Toni'sCRM: plano de handoff
+
+Idioma: UI e comunicação em pt-BR; identificadores em inglês.
+Data do plano: 04/12/2026. Estado: **iteração 0 em andamento** (ver seção 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+
+## 1. Produto
+CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
+- Perfis: ORG_ADMIN (pode haver vários, cada um conta como usuário do plano), MANAGER, SELLER.
+- Comissão sobre venda fechada. Regra por precedência: cliente > vendedor > padrão.
+  - Base (bruto ou líquido de desconto) é configuração da empresa (`GROSS | NET_OF_DISCOUNT`).
+  - Frete e impostos ficam fora da base.
+  - O gerente/admin aprova a própria comissão com MFA recente e log (sinalizado como autoaprovação).
+  - Com 2 ou mais admins, a autoaprovação é proibida: exige 2ª aprovação de outro admin. Com 1 admin só, vale a autoaprovação com MFA recente e log sinalizado.
+  - Metas são opcionais (`goals_enabled`).
+- Segmento configurável: B2B, B2C ou BOTH.
+- WhatsApp: só `wa.me` com o WhatsApp do próprio usuário. Sem API oficial. Registro "Você enviou?" com 1 toque e modo sequência.
+- Mini-agente "Pauta": regras determinísticas no cliente. Só propõe ações (allowlist), nunca executa sozinho, com histórico e desfazer.
+- IA: o usuário escolhe o provedor numa lista.
+  - Opções: BYOK (chave própria, chamada direta do aparelho), IA no aparelho (fase 2), copiar e abrir outro app.
+  - Quando a cota acaba, mostrar "créditos de IA acabaram", sem bloquear o app.
+  - Consentimento por provedor. O admin da empresa habilita ou desabilita provedores (BYOK desligado por padrão).
+- Login: e-mail + senha + MFA TOTP obrigatório.
+- Offline: só no app mobile, com indicador claro de offline. Web é online-only no MVP.
+- Todos os recursos em todos os planos; muda apenas o nº de usuários (3, 5, 10, 15, 20).
+
+## 2. Stack
+- **App:** Flutter (Dart 3), Riverpod com codegen (`@riverpod`), freezed + json_serializable, go_router.
+  - Camadas por feature: presentation / application / domain / data.
+  - Sem `StateProvider` nem `ChangeNotifier` em código novo. Sem lógica de negócio em widgets.
+  - Offline: Drift + SQLite3MultipleCiphers. `sqlcipher_flutter_libs` está descontinuado.
+- **Backend:** repositório separado `tonis-crm-api`. Java 17, Spring Boot 4.x, PostgreSQL, Flyway, monólito modular.
+  - Pacotes: identity, organization, catalog, subscription, billing, fiscal, notification, backoffice, platformauth, audit.
+  - ArchUnit: `backoffice` não acessa módulos de CRM.
+  - Spike de compatibilidade concluído em 04/12/2026: Spring Boot 4.2.0 + Java 17 compila, testa e sobe sem ajustes.
+- **Sem Firebase nem Supabase.**
+  - Notificações locais e e-mail, sem push remoto no MVP.
+  - Observabilidade: Sentry ou GlitchTip, sem PII.
+- **Hospedagem:** Lightsail SP ou Magalu Cloud, com Postgres privado.
+- **Regra de dinheiro:** valores em centavos (`bigint`), HALF_UP, `Clock` injetável, fuso `America/Sao_Paulo`.
+
+## 3. Assinatura e cobrança
+- Planos: 3, 5, 10, 15 e 20 usuários, mensal ou anual (anual = 10× mensal, editável).
+- **Preços são dados editáveis, nunca constantes no código.** Valores ilustrativos iniciais (a validar):
+
+| Plano | Mensal | Anual |
+|---|---|---|
+| 3 usuários | R$ 149,70 | R$ 1.497,00 |
+| 5 usuários | R$ 249,50 | R$ 2.495,00 |
+| 10 usuários | R$ 499,00 | R$ 4.990,00 |
+| 15 usuários | R$ 748,50 | R$ 7.485,00 |
+| 20 usuários | R$ 998,00 | R$ 9.980,00 |
+
+- Política de preço: `preço = max(1,35 × custo completo, piso de mercado)`.
+  - A regra literal "custo + 35%" dá margem negativa, porque o suporte custa de 10 a 25 vezes o markup.
+  - Custo fixo da plataforma: cerca de R$ 764/mês na fase 1 e R$ 1.360 com 200 tenants.
+  - Taxas do Mercado Pago: Pix 0,99%; cartão de crédito 3,98% a 4,98%.
+  - Imposto assumido (Simples): validar com contador.
+- Estados: TRIALING (14 d, limite de 5 usuários; ao vencer sem pagamento, GRACE de 3 d e depois SUSPENDED) → ACTIVE → "a vencer" (D-7, derivado, não persistido) → GRACE (D0 a D+5, acesso total) → SUSPENDED (somente leitura, 30 d) → CANCELED (retenção de 60 d) → PURGED.
+  - O estado vive no nosso banco; o Mercado Pago é só meio de pagamento.
+  - Jobs com trava (ShedLock). Idempotência por `subscription_event(type, period_key)`.
+- Mercado Pago:
+  - Pix: `POST /v1/payments` com `X-Idempotency-Key` (ou Orders API; fazer um spike de 1 dia). QR renderizado no portal.
+  - Cartão recorrente: preapproval **sem plano**, pelo checkout hospedado (`init_point`). Nenhum dado de cartão toca nosso app ou backend (PCI SAQ A [V]).
+  - Débito: avulso, só se a API suportar [V]; senão cortar do MVP.
+  - Webhook `POST /v1/webhooks/mercadopago`:
+    1. Validar `x-signature` (HMAC com `ts`, `v1`, `x-request-id`, `data.id`).
+    2. Gravar na inbox (UNIQUE) e responder 200 em menos de 22 s.
+    3. Processar de forma assíncrona. Sempre reconsultar o recurso na API, sem confiar no corpo.
+    4. Conferir valor, moeda e `external_reference`. Divergência gera alerta e não ativa.
+    5. Aplicar o snapshot atual do pagamento, não a ordem dos eventos.
+  - Reconciliação: horária para pendentes, diária completa.
+  - O retorno do checkout (`back_url`) nunca concede acesso. Consulta o nosso backend.
+- O cliente nunca envia valor. Envia `planId`, `cycle` e `method`; o servidor devolve uma cotação (`quote`) válida por 15 min.
+- Upgrade: cobra a diferença pro-rata imediatamente. Exemplo: 3 → 5 usuários, 12 dias restantes de 30 = R$ 39,92.
+- Downgrade: só na renovação, sem reembolso, e **bloqueado** se os usuários ativos excederem o novo limite.
+- Troca mensal ↔ anual: só na renovação.
+- Cancelar: exige step-up; o acesso segue até o fim do período pago.
+- Reembolso: só no arrependimento de 7 dias (validar com o jurídico).
+- Vagas = usuários ativos + convites pendentes. A contagem usa lock (`FOR UPDATE` em `org_entitlement`).
+- O último admin não pode se remover nem se rebaixar. Testar a concorrência (write-skew).
+- Superfície por plataforma, flag `billing.surface`:
+  - Android: `checkoutLink` (abre o navegador do sistema). O app Android **não vai para a Google Play**: distribuição direta de APK assinado, então a política de billing do Play não se aplica. Liberar assim que o fluxo for validado no sandbox do Mercado Pago. Consequência: precisa de canal próprio de atualização (verificar versão mínima na API e baixar APK por HTTPS, com assinatura conferida).
+  - iOS: `infoOnly` (só estado e data, sem preço, botão ou link).
+  - **iOS: excluir a UI de pagamento em tempo de compilação**, não só por flag (Apple 2.5.19).
+  - Fail-closed: valor desconhecido = `infoOnly`.
+
+## 4. Portal web de cobrança (ORG_ADMIN)
+- Rota `/cobranca` no app Flutter Web. Vendedor e gerente veem só uma visão neutra ("há pendência, avise o admin", com a data de corte).
+- Telas: visão geral, escolha de plano/ciclo (mostra a economia anual), checkout Pix (QR, copia e cola, expiração, polling 3 s e depois 10 s), cartão (com consentimento de renovação), faturas e recibos, usuários vs limite, dados de faturamento (CNPJ/CPF).
+- Links de e-mail apontam para rotas fixas, sem token. Sem sessão, vai para `/login?next=` (apenas caminho relativo da allowlist).
+- Todos os admins veem e pagam; registrar quem pagou.
+
+## 5. Backoffice da plataforma (dono do SaaS)
+**Pedido do usuário:** "opção na URL para entrar como admin e ajustar preços e planos".
+**Interpretação segura (obrigatória):** host dedicado `admin.<domínio>` com login próprio. **Nunca** `?admin=true`, `?role=` ou token na URL (qualquer parâmetro que conceda privilégio é vulnerabilidade crítica).
+- Identidade: tabela `platform_user` separada, com `iss`/`aud` de JWT distintos e MFA obrigatório (WebAuthn ideal; TOTP no mínimo).
+  - Sessão curta: ociosa 15 min, absoluta 8 h.
+  - Cookies `__Host-`, HttpOnly, SameSite=Strict, e CSRF.
+  - CSP estrita e `noindex`. Sem "confiar neste aparelho". Sem links por e-mail.
+  - Rota fora de papel responde 404. A API pública não contém rotas `/backoffice`.
+- Papéis: PLATFORM_OWNER e PLATFORM_SUPPORT no MVP. PLATFORM_FINANCE fica fora do MVP.
+- Funções:
+  - **Preços:** `plan_price` append-only e versionado (`valid_from` futuro). Grandfathering é o padrão (a assinatura guarda `price_version_id`), com congelamento máximo de 12 meses após o reajuste. Depois disso, migração com aviso de 30 dias ou mais [V jurídico].
+  - **Empresas:** mudar plano, estender trial (até 14 d) e carência (até 7 d), suspender, reativar, cortesia.
+  - **Operação:** pagamentos, webhooks (com replay), inadimplência, auditoria.
+  - **Relatórios:** MRR, churn, conversão trial→pago e métodos de pagamento.
+  - Flags (`billing.surface`) e fila de NFS-e (manual no início).
+- Cada escrita exige step-up (MFA com no máximo 5 min), motivo e `audit_log` com antes/depois.
+- 4-eyes na mudança de preço: obrigatório se a equipe tiver 2 ou mais pessoas. **No lançamento a equipe é de 1 pessoa**, então vale: vigência de 24 h ou mais, teto de variação (±30%) e e-mail de diff. O 4-eyes fica pronto para ligar quando entrar a 2ª pessoa.
+- Host `admin.` aberto na internet, sem allowlist de IP. Compensar com MFA forte (WebAuthn preferido), rate limit, bloqueio progressivo e alerta por e-mail a cada login.
+- O backoffice não acessa clientes finais, vendas nem comissões (e-mails e CNPJ mascarados; revelar exige motivo e auditoria). Sem impersonação.
+- **Decidido:** backoffice server-rendered (Spring MVC + Thymeleaf) dentro do `tonis-crm-api`, servido só no host `admin.`. Nenhum código de backoffice no app Flutter.
+
+## 6. Segurança (bloqueantes: congelar antes de codar o módulo)
+1. **Multi-tenant:** `organization_id` vem só do token. RLS do Postgres **desde o MVP** nas tabelas sensíveis (`SET LOCAL app.org_id`, role sem BYPASSRLS). FK composta `(org_id, id)` e lint de migração. Respostas 404 para recursos de outro tenant.
+2. **Papéis:** criar `ORG_OWNER` (contratante, 1 por empresa), que remove admins, altera pagamento, cancela e exclui a empresa. Definir o escopo do MANAGER (equipe, hierarquia).
+3. **Tokens:**
+   - JWT assimétrico (EdDSA/ES256) com `kid`. Claims `sub`, `org`, `sid`. Conferir o papel no banco em ações sensíveis.
+   - Refresh opaco e rotativo com famílias e detecção de reuso.
+   - Argon2id com ~250 a 500 ms de calibração e semáforo de concorrência.
+   - Segredo TOTP cifrado com KMS (AES-GCM). Anti-reuso do último time-step. 10 códigos de recuperação com hash.
+   - Web: access token só em memória; refresh em cookie `__Host-`.
+4. **Recuperação de admin único:** delay de 72 h, notificação a todos os contatos, prova fora de banda. CNPJ público não é prova.
+5. **Webhook e billing:** produto do Mercado Pago definido; inbox idempotente; ledger por fatura; preço imutável; política de chargeback.
+6. **Offline:** janela de 72 h (decidido), wipe no próximo sync, tombstone de visibilidade. O servidor ignora `org_id`, `seller_id` e comissão enviados pelo cliente.
+7. **Auditoria:** `audit_log` sem PII (IDs pseudonimizados), com âncora diária do hash fora do banco.
+8. **IA:** política por organização; mascarar CPF/CNPJ/e-mail/telefone; saída em JSON com schema estrito; prompt injection tratado como risco (sem links ou imagens automáticos).
+9. **LGPD:**
+   - Empresa = controladora; Toni's = operador (dados de clientes finais) e controlador (cadastro e cobrança).
+   - DPA, política de retenção com ledger de exclusão em backups, runbook de incidente, encarregado, política de privacidade e termos, exclusão de conta no app.
+10. **Segredos:** nunca em `dart-define`. Usar Secrets Manager/SSM, OIDC no CI e actions pinadas por SHA.
+11. **Conta demo das lojas:** sem bypass de MFA (org `is_demo` com dados sintéticos).
+12. **Gates de CI:**
+    - Matriz cross-tenant e role × rota.
+    - Lint de schema (`org_id` e RLS).
+    - Rate limit.
+    - Webhook forjado e replay.
+    - Divergência de valor.
+    - Contrato `aud`/`iss` entre API e backoffice.
+    - Concorrência (último admin, vagas).
+    - SAST, secrets e dependências.
+    - Pentest externo antes do lançamento.
+
+## 7. UX
+Direção **decidida: "Concreto"** (42/50). Alternativa descartada: "Caderneta" (40/50). Opções avaliadas (5 dashboards): 1 Caderneta, 2 Paquímetro, 3 Atlas, 4 Concreto, 5 Rotativa.
+- Concreto: preto e osso, blocos com contorno de 2 dp, números tabulares, amarelo-canário só como marcador, status por forma e texto (não só cor).
+- Estados da assinatura: ○ TRIAL, ● ATIVA, ▲ A VENCER, ◆ CARÊNCIA, ■ SUSPENSA, ✕ CANCELADA.
+- Banner de offline claro. Acessibilidade e contraste desde o início. Self-host de fontes e CanvasKit no web.
+- Protótipos HTML dos 5 dashboards **não foram gerados** (opcional).
+
+## 8. Plano de implementação
+Tamanhos: P ≤ 3 dias; M ≈ 1 a 2 semanas; G ≥ 2 semanas.
+
+| It. | Entrega | Tam. |
+|---|---|---|
+| 0 | Fundações: contrato OpenAPI primeiro, módulos e ArchUnit, Flyway, `audit_log`, idempotência, step-up, outbox de e-mails, flags. Flutter: tema Concreto, design system, CI | M |
+| 1 | Catálogo, assinatura, estados, jobs, vagas e multi-admin. Preços como seed de dados | G |
+| 2 | Backoffice mínimo (Spring MVC + Thymeleaf): login+MFA, versão de preço, auditoria, flag `billing.surface`. Antes de qualquer cobrança real | M |
+| 3 | Pix: spike Payments × Orders, webhook, polling, recibo PDF, reconciliação | G |
+| 4 | Configurações da empresa e comissão (`org_settings_version`, snapshot no fechamento, testes T1 a T10). Independente | M |
+| 5 | E-mails e lembretes (D-7, D-3, D-1, carência, suspensão) | M |
+| 6 | Cartão recorrente (preapproval hospedado) e débito, se suportado | G |
+| 7 | Troca de plano e ciclo, cancelar, reativar, faturamento, pro-rata | M |
+| 8 | Backoffice operações: empresas, trial/carência, cortesia, webhooks, inadimplência | M |
+| 9 | Relatórios, exports, fila NFS-e, 4-eyes (**pós-lançamento**) | M |
+| 10 | Hardening, pentest, runbooks, alertas, E2E no sandbox | M |
+
+Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → 5 → 6 → 7 → 8 → 10.
+O núcleo do CRM (clientes, funil, vendas, comissões, WhatsApp, Pauta, sync/offline, IA, dashboards) ainda precisa de iterações próprias. O plano anterior estimava 4 a 5 meses no total (F0 a F10).
+Cortar do MVP:
+- Cupom percentual (fica só a cortesia).
+- PLATFORM_FINANCE.
+- Role de banco separada para o backoffice.
+- "Anual agora com crédito".
+- Magic link.
+- NFS-e automática.
+- Web offline.
+
+Definition of Done:
+- Critérios de aceite cobertos por teste.
+- Nenhum valor monetário vindo do cliente.
+- Escritas sensíveis com step-up validado no servidor e auditoria.
+- OpenAPI e cliente Flutter atualizados.
+- Sem PII ou segredos em logs.
+- `dart format .`, `flutter analyze`, `flutter test` e o build do backend verdes.
+
+## 9. Pendências
+**Decisões do usuário (resolvidas em 04/12/2026):**
+1. Dashboard: **Concreto**.
+2. Trial vencido: **carência de 3 d** (GRACE com acesso total e aviso forte), depois SUSPENDED.
+3. Reajuste: **grandfathering padrão, congelamento máximo de 12 meses**; depois migra com aviso de 30 d ou mais.
+4. Backoffice: **1 pessoa** no lançamento (sem 4-eyes; vigência ≥ 24 h, teto ±30%, e-mail de diff). Host `admin.` **aberto, sem allowlist de IP**, com MFA forte.
+5. Android: **`checkoutLink`**. Fora da Google Play (APK direto). Liberar assim que validado no sandbox.
+6. Janela offline: **72 h**.
+7. Backoffice: **server-rendered** (Spring MVC + Thymeleaf).
+8. Autoaprovação de comissão com 2 ou mais admins: **exige 2ª aprovação** de outro admin.
+
+**A validar [V]:**
+- Efeito do `PUT /preapproval` (valor e frequência) e se exige reautorização.
+- Frequência anual no preapproval.
+- Montagem do manifesto HMAC do webhook.
+- Débito via API.
+- Pix Automático.
+- Política Apple 3.1.1 (Google Play fora do escopo: Android é APK direto).
+- Distribuição do APK: canal de atualização, assinatura e instruções de instalação.
+- Prazo de comunicação à ANPD (3 dias úteis?).
+- Regras do CDC (arrependimento de 7 dias).
+- Impostos (contador) e NFS-e por município.
+- Versões: flutter_local_notifications e Drift no Flutter 3.35. Resolvidas em 04/12/2026: Spring Boot 4.2.0, Riverpod 3.1 + riverpod_generator 4.0, freezed 3.2, go_router 17. O Flutter local (3.35.2) está atrás das versões mais novas dos pacotes; avaliar upgrade.
+
+## 10. Como continuar
+Prompt sugerido para o Claude:
+> Leia o CLAUDE.md. As pendências 1 a 8 já estão resolvidas. Inicie a **iteração 0**. Primeiro o contrato OpenAPI e o esqueleto do `tonis-crm-api` (Java 17, Spring Boot, Flyway, CI). Em paralelo, o projeto Flutter com o tema e o design system. Siga as convenções da seção 2. Antes de concluir, rode format, analyze e test. Respeite os bloqueantes da seção 6.
+
+Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes ou prompts no Claude: tech-lead, product-owner, arquiteto, ux-designer, dev-flutter, dev-java, qa, code-reviewer, seguranca. `dev-java` criado e `dev-flutter` atualizado em 04/12/2026.
+
+## 11. Estado da iteração 0 (04/12/2026)
+**Backend `../tonis-crm-api`:** pronto e verde (`./mvnw verify`: 67 testes).
+- Contrato `api/openapi.yaml` (convenções, Problem, Money, `GET /v1/meta/client-config`) e teste que exige implementação de cada operação.
+- Módulos com `api`/`internal` e ArchUnit (backoffice × CRM, platformauth × identity, shared isolado, `Clock` obrigatório, dinheiro sem `double`).
+- Flyway V1: papel `tonis_app` sem BYPASSRLS, `app_current_org()`, `audit_log` com RLS e cadeia de hash, `idempotency_record`, `email_outbox`, `feature_flag` (Android começa `infoOnly` até validar o sandbox), `shedlock`.
+- `TenantAwareTransactionManager` (`set_config('app.org_id')` por transação), JWT ES256 com `kid`/`iss`/`aud`/claims, `@RequiresStepUp` (claim `mfa_at`), `IdempotencyService`, `AuditLog` com bloqueio de PII, outbox com ShedLock e backoff, problem+json.
+- Gates de CI já ativos: lint de RLS, isolamento entre tenants, papel da app sem BYPASSRLS, contrato, `aud`/`iss`.
+- CI em `.github/workflows/ci.yml` (actions pinadas por SHA). Local com Colima: exportar `DOCKER_HOST` e `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` (ver README do backend).
+
+**App (este diretório):** pronto e verde (format, analyze e 30 testes).
+- Tema Concreto (claro/escuro), tokens, IBM Plex local, componentes (`ConcreteBlock`, `MetricTile`, `MoneyText`, `StatusBadge` com formas vetoriais, `OfflineBanner`), galeria em `/`.
+- `Money` com HALF_UP igual ao backend, `ClientConfig` (freezed) espelhando o contrato, `kBillingUiCompiled` (exclusão da UI de pagamento no iOS em tempo de compilação), router via `@riverpod`.
+- Teste de contraste WCAG AA da paleta. Build web sem CDN (`--no-web-resources-cdn`).
+- CI em `.github/workflows/flutter.yml`.
+
+**Problema conhecido:** `flutter test` quebra localmente porque a pasta se chama `Toni'sCRM` (bug do Flutter com apóstrofo no caminho). Solução: renomear a pasta.
+
+**Falta na iteração 0:**
+- Cliente HTTP no Flutter (gerado do OpenAPI ou escrito à mão) consumindo `client-config`, com tela de "atualização obrigatória" (Android, APK direto).
+- Gates de segurança no CI: SAST, varredura de segredos e de dependências.
+- Repositórios git (nenhuma das duas pastas é repositório ainda).
