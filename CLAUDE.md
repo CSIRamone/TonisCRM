@@ -244,5 +244,27 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 - Cada gate foi testado contra uma falha plantada (segredo, SQL injection, log4j 2.14.1).
 - Pendente da seção 6.12: rate limit, webhook forjado/replay e divergência de valor (entram com as iterações de login e Pix); pentest externo antes do lançamento.
 
+**Iteração 1, backend (04/12/2026):** verde (`./mvnw verify`: 110 testes + todos os gates).
+- Flyway V2:
+  - `plan`/`plan_price`: preços do seed na V2, append-only por trigger, anual = 10× o mensal (valores ilustrativos, a validar).
+  - `organization`, `member` (um ORG_OWNER ativo por empresa; e-mail ativo único), `invite`.
+  - `subscription` (+ `subscription_event` idempotente), `org_entitlement`.
+  - Tudo com RLS forçado.
+- Ciclo de vida puro em `SubscriptionLifecycle`:
+  - Trial: 14 dias, 5 vagas, 3 dias de carência e então SUSPENDED.
+  - Plano pago: 5 dias de carência, 30 dias suspenso, 60 dias de retenção e então PURGED.
+- Job a cada 15 min com ShedLock. Ele alcança atrasos aplicando as transições em ordem, com o horário da fronteira, e audita cada uma.
+- Endpoints novos: `GET /v1/catalog/plans` (público), `GET /v1/subscription` (visão admin × neutra), `GET /v1/team`, `POST/DELETE /v1/invites`, `PATCH/DELETE /v1/members/{id}`.
+  - Escritas com step-up; convite também com idempotência.
+- Regras de equipe testadas pela API:
+  - Vagas sob lock (teste de concorrência: 2 convites para 1 vaga, só 1 passa).
+  - Só o owner mexe em admins. O owner é protegido.
+  - Assinatura sem escrita: só remover.
+  - Membro removido perde o acesso mesmo com token válido; outra empresa recebe 404.
+- Novo gate no contrato: acesso anônimo de cada rota bate com o `security` do contrato (rota pública esquecida ou aberta por engano quebra o build).
+- Limitação conhecida: como sempre existe exatamente um ORG_OWNER, a trava de "último admin" hoje não é alcançável pela API. Ela fica como defesa para a futura transferência de titularidade.
+- O aceite de convite existe só no serviço. O endpoint entra com o login (identity).
+- Falta na iteração 1: telas do app (planos, assinatura, equipe) consumindo esses endpoints.
+
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
