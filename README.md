@@ -18,10 +18,6 @@ flutter analyze
 flutter test
 ```
 
-> **Atenção:** o `flutter test` quebra quando o caminho da pasta tem apóstrofo (como
-> `Toni'sCRM`): o Flutter gera código com o caminho sem escapar. Renomeie a pasta (ex.
-> `tonis-crm-app`) ou rode os testes de uma cópia em outro caminho. O CI não é afetado.
-
 ## API
 
 O app fala com o `tonis-crm-api` pela URL de `--dart-define=TONIS_API_BASE_URL`

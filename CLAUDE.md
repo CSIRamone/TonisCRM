@@ -229,7 +229,7 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 - Teste de contraste WCAG AA da paleta. Build web sem CDN (`--no-web-resources-cdn`).
 - CI em `.github/workflows/flutter.yml`.
 
-**Problema conhecido:** `flutter test` quebra localmente porque a pasta se chama `Toni'sCRM` (bug do Flutter com apóstrofo no caminho). Solução: renomear a pasta.
+**Pasta renomeada para `TonisCRM` (04/12/2026):** o apóstrofo em `Toni'sCRM` quebrava o `flutter test` (bug do Flutter com o caminho). Evitar apóstrofo e espaços em caminhos de projeto.
 
 **Cliente HTTP (04/12/2026):** `ApiClient` escrito à mão sobre `package:http` (problem+json → `ApiProblem`, rede → `NetworkFailure`, 401 sem corpo → `unauthenticated`), URL por `TONIS_API_BASE_URL` (release exige HTTPS), `ClientConfigRepository`, providers e `UpdateGateScope` (tela de atualização obrigatória; link de APK só HTTPS e só Android; offline não bloqueia). Teste ponta a ponta em `test/live` (`TONIS_LIVE_API`). Backend ganhou CORS por lista explícita (`TONIS_WEB_ALLOWED_ORIGINS`, sem curinga). App: 51 testes; backend: 71.
 
