@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado: **iteração 0 em andamento** (ver seção 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4 e login (L) concluídas; ~33% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -165,8 +165,24 @@ Tamanhos: P ≤ 3 dias; M ≈ 1 a 2 semanas; G ≥ 2 semanas.
 | 9 | Relatórios, exports, fila NFS-e, 4-eyes (**pós-lançamento**) | M |
 | 10 | Hardening, pentest, runbooks, alertas, E2E no sandbox | M |
 
-Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → 5 → 6 → 7 → 8 → 10.
-O núcleo do CRM (clientes, funil, vendas, comissões, WhatsApp, Pauta, sync/offline, IA, dashboards) ainda precisa de iterações próprias. O plano anterior estimava 4 a 5 meses no total (F0 a F10).
+Núcleo do CRM (detalhado em 05/12/2026):
+
+| It. | Entrega | Tam. |
+|---|---|---|
+| L | Login: e-mail + senha + TOTP obrigatório, JWT ES256 com `kid`, refresh opaco rotativo com detecção de reuso, cadastro da empresa, primeiro acesso por convite, step-up no app. **Concluída** | M |
+| C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar) | M |
+| C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda | M |
+| C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente | G |
+| C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional | M |
+| C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP) | P |
+| C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso | G |
+| C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor | M |
+| C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
+| C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
+
+Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
+
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4 e L = 62 dias, **≈ 33%** (05/12/2026). Faltam ≈ 127 dias de trabalho (cobrança 47, núcleo do CRM 80).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -382,9 +398,30 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 - Limitações conhecidas:
   - `customer_id` sem FK (o módulo de clientes vem depois). Regras de cliente só são criadas pela API; o app lista e remove.
   - Sem hierarquia de gerentes: qualquer gerente aprova a de qualquer vendedor.
-  - Sem tela de step-up/MFA no app: o 401 `step-up-required` só mostra a mensagem.
-  - Gerentes e vendedores veem "Vendedor" em vez do nome (a equipe só responde a admins).
+  - ~~Sem tela de step-up/MFA no app~~ (resolvido no login: `withStepUp`).
+  - Gerentes e vendedores veem "Vendedor" em vez do nome (a equipe só responde a admins). O papel agora vem de `GET /v1/me`.
   - Metas: só o interruptor `goals_enabled`; as metas em si ainda não existem.
+
+**Iteração L, login (05/12/2026):** backend verde (`./mvnw verify`: 208 testes + gates, commit b884c59); app verde (152 testes, análise, gates, check de exclusão, commit bd2ab0a).
+- Backend (módulo `identity`, sem `organization_id` nem RLS; só conhece `organization.api.MemberIdentity`):
+  - `POST /v1/auth/signup` e `/password-setup` sempre 202 (sem enumeração); código de 6 dígitos por e-mail (HMAC, 15 min, 3 por hora).
+  - `/verify-email`: cria a empresa (cadastro) ou aceita o convite mais recente (primeiro acesso), ou troca a senha e revoga as sessões.
+  - `/login` → desafio; `/mfa` cadastra ou confere o TOTP (AES-GCM, anti-reuso do passo) e devolve 10 códigos de recuperação no cadastro.
+  - Argon2id com semáforo (503 `server-busy` se lotar). Bloqueio após 5 falhas: 15 min dobrando até 24 h. Rate limit por IP e por sessão.
+  - JWT ES256 com `kid` (10 min; `sub` = membro, `org`, `sid`, `mfa_at`). Refresh opaco rotativo por família; reuso revoga a sessão e audita `auth.refresh.reuse`.
+  - Web: refresh no cookie `__Host-tonis-rt` (HttpOnly, Secure, SameSite=Strict), lido só com `X-Tonis-Client: web`. Mobile: no corpo.
+  - `GET /v1/me`; e-mails pelo outbox (SMTP; Mailpit no `compose.yaml`).
+- App:
+  - `/login`, `/cadastro`, `/primeiro-acesso`, `/entrando`; rota protegida sem sessão vai a `/login?next=` (só caminho relativo de seção conhecida).
+  - Refresh no Keychain/Keystore (`flutter_secure_storage`); no web, só o cookie (token de acesso em memória).
+  - `ApiClient` renova num 401 e repete uma vez; refreshes simultâneos compartilham a troca.
+  - `withStepUp` nas escritas sensíveis (configurações, regras, aprovação, equipe).
+- Limitações conhecidas:
+  - O access token vale até 10 min depois de revogar a sessão.
+  - Rate limit em memória (por instância). Atrás de proxy, configurar forward-headers para o IP real.
+  - Recuperação do único admin sem MFA (72 h) não feita: hoje só pelos códigos de recuperação.
+  - Com vários convites pendentes para o mesmo e-mail, aceita o mais recente.
+  - E-mails em texto puro. macOS/iOS precisam do entitlement de Keychain na build de loja (C9).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
