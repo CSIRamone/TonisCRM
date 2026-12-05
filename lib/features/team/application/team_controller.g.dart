@@ -81,7 +81,7 @@ final class TeamControllerProvider
   TeamController create() => TeamController();
 }
 
-String _$teamControllerHash() => r'226f52cba52f600c32f709ce8ee61fc688f283e8';
+String _$teamControllerHash() => r'8e8b2c923ec0b31e27aba8d4b418b5439f5fccd5';
 
 /// Equipe da empresa. As ações lançam [ApiException] para a tela mostrar a mensagem;
 /// depois de cada sucesso, a lista e as vagas são relidas do servidor.

@@ -209,4 +209,45 @@ void main() {
       expect(() => parseApiBaseUrl('', release: false), throwsStateError);
     });
   });
+
+  test('getBytes devolve o corpo binário e trata problem+json', () async {
+    final api = _client((req) async {
+      expect(req.headers['Accept'], 'application/pdf');
+      if (req.url.path.endsWith('/ok')) {
+        return http.Response.bytes(
+          [0x25, 0x50, 0x44, 0x46],
+          200,
+          headers: {'content-type': 'application/pdf'},
+        );
+      }
+      return _json(409, {
+        'code': 'invoice-not-paid',
+        'title': 'x',
+      }, type: 'application/problem+json');
+    });
+    expect(await api.getBytes('/ok', accept: 'application/pdf'), [
+      0x25,
+      0x50,
+      0x44,
+      0x46,
+    ]);
+    await expectLater(
+      api.getBytes('/nao', accept: 'application/pdf'),
+      throwsA(
+        isA<ApiProblem>().having((p) => p.code, 'code', 'invoice-not-paid'),
+      ),
+    );
+  });
+
+  test('portal de cobrança: só /cobranca, sem query, HTTPS em release', () {
+    expect(
+      webPortalBillingUri('https://app.tonis.com.br/qualquer?x=1#f').toString(),
+      'https://app.tonis.com.br/cobranca',
+    );
+    expect(
+      () => webPortalBillingUri('http://app.tonis.com.br', release: true),
+      throwsStateError,
+    );
+    expect(() => webPortalBillingUri('nada'), throwsStateError);
+  });
 }

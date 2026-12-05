@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/billing/billing_surface.dart';
+import '../../../core/billing/billing_surface_provider.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/presentation/async_states.dart';
@@ -11,6 +12,7 @@ import '../../../core/time/business_date.dart';
 import '../application/subscription_providers.dart';
 import '../domain/plan_offer.dart';
 import '../domain/subscription_view.dart';
+import '../../billing/presentation/invoices_section.dart';
 import 'plans_section.dart';
 
 /// `/cobranca`: estado da assinatura. Admin vê tudo; os demais, só se há pendência.
@@ -88,6 +90,8 @@ class SubscriptionPage extends ConsumerWidget {
           currentPlanCode: view.planCode,
           seatsUsed: view.seats.used,
         ),
+        const SizedBox(height: ConcreteSpacing.lg),
+        const _PortalOnly(child: InvoicesSection()),
       ],
     ];
   }
@@ -222,4 +226,17 @@ class _NeutralBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Mostra o filho só no portal web de cobrança (faturas e recibos).
+class _PortalOnly extends ConsumerWidget {
+  const _PortalOnly({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(billingSurfaceProvider) == BillingSurface.portal
+      ? child
+      : const SizedBox.shrink();
 }

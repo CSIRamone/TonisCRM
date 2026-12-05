@@ -315,5 +315,38 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Equipe de 1 pessoa: sem 4-olhos (iteração 9). Congelamento de 12 meses do grandfathering só na iteração 7.
   - Ainda não testado num navegador real (os testes usam um autenticador WebAuthn simulado).
 
+**Iteração 3, cobrança Pix (05/12/2026):** backend verde (`./mvnw verify`: 167 testes + gates); app verde (108 testes, análise, gates, check de exclusão).
+- Spike: **Orders API** do Mercado Pago (`/v1/orders`), não Payments. Assinatura do webhook conferida no código do SDK Java oficial (`WebhookSignatureValidator`).
+- Fluxo:
+  - Cotação no servidor (15 min, grandfathering da versão de preço).
+  - Pix idempotente pela cotação, em três passos (fatura → pedido fora da transação → QR); se o gateway cair, retoma a mesma fatura.
+  - Webhook assinado → inbox → job que reconsulta o pedido.
+  - Divergência vira `DIVERGENT` + alerta e não ativa.
+  - Polling (servidor consulta o gateway no máximo a cada 15 s).
+  - Reconciliação horária (abertas) e diária (estorno/chargeback).
+  - Recibo PDF (PDFBox).
+- Regras de cobrança:
+  - Só admins.
+  - Uma cobrança aberta por empresa.
+  - Com período em andamento: só renovar o mesmo plano/ciclo, a partir de D-7, emendando no fim do período.
+  - Plano precisa caber nas vagas em uso.
+  - Cancelada não aceita pagamento (reativação na iteração 7).
+- App:
+  - Portal web: "Pagar com Pix" (confirma o valor cotado), tela `/cobranca/pix/:id` com QR, copia e cola e polling (3 s e depois 10 s), faturas e download do recibo (Blob, sem token na URL).
+  - Android (`checkoutLink`): "Pagar no navegador", que abre `TONIS_WEB_PORTAL_URL/cobranca`.
+  - Tudo dentro de `kBillingUiCompiled` (o check prova 0 marcadores sem a flag).
+- Gitleaks: exceção pelo valor exato da chave de teste do backoffice. Ela foi commitada na iteração 2 e só aparecia no scan do histórico git.
+- Limitações conhecidas:
+  - **Não validado no sandbox real** do Mercado Pago (sem credenciais aqui); os testes usam um Mercado Pago falso. Pendências [V]:
+    - campos exatos da resposta Orders (`qr_code_base64` vem vazio no exemplo de sandbox da doc);
+    - unidade do `ts` do `x-signature` (por isso não há janela de tempo; o replay é inofensivo);
+    - se `payer.email` precisa de CPF.
+  - Estorno/chargeback só alertam; política de corte de acesso manual.
+  - Sem cancelar um Pix aberto (vence em 30 min).
+  - Pagamento em assinatura cancelada vira `DIVERGENT` para estorno manual.
+  - Vagas podem passar do limite se aumentarem entre a cotação e a confirmação do pagamento (o plano passa a valer mesmo assim).
+  - Recibo só no web; e-mail de "pagamento confirmado" usa o provedor `log`.
+  - O portal web ainda não tem login, então o fluxo completo depende da iteração de login.
+
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).

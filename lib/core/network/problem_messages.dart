@@ -24,6 +24,24 @@ String problemMessage(Object error) => switch (error) {
     'invite-not-found' => 'Este convite não está mais pendente.',
     'idempotency-key-reused' =>
       'Esta operação já foi enviada com outros dados. Abra o formulário de novo.',
+    'seats-exceed-plan' =>
+      'Há mais usuários e convites do que este plano permite. Escolha um plano maior ou libere vagas.',
+    'renewal-too-early' => 'A renovação abre 7 dias antes do vencimento.',
+    'plan-change-unavailable' =>
+      'A troca de plano ou ciclo com o período em andamento ainda não está disponível.',
+    'subscription-canceled' =>
+      'A assinatura está cancelada. Fale com o suporte para reativar.',
+    'price-unavailable' => 'Este plano está sem preço no momento.',
+    'plan-invalid' => 'Plano indisponível.',
+    'method-unavailable' => 'Forma de pagamento indisponível.',
+    'quote-expired' =>
+      'O valor cotado expirou. Escolha o plano de novo para gerar um novo Pix.',
+    'quote-not-found' => 'Cotação não encontrada. Escolha o plano de novo.',
+    'open-charge-exists' => 'Já existe um Pix aguardando pagamento.',
+    'payment-gateway-unavailable' =>
+      'Não foi possível gerar o Pix agora. Tente de novo em instantes.',
+    'invoice-not-found' => 'Fatura não encontrada.',
+    'invoice-not-paid' => 'O recibo só fica disponível depois do pagamento.',
     _ => 'Não foi possível concluir. Tente de novo.',
   },
   NetworkFailure() => 'Sem conexão com o servidor. Tente de novo.',

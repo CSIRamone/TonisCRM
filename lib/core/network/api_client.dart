@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -48,6 +49,14 @@ class ApiClient {
     return body;
   }
 
+  /// GET binário (ex. PDF). Erros seguem o mesmo tratamento das chamadas JSON.
+  Future<Uint8List> getBytes(String path, {required String accept}) async {
+    final response = await _exchange('GET', path, accept: accept);
+    if (response.statusCode == 200) return response.bodyBytes;
+    _decode(response);
+    throw UnexpectedResponse(response.statusCode);
+  }
+
   /// POST/PATCH/DELETE. Devolve o objeto JSON da resposta, ou `null` em 204.
   ///
   /// [idempotencyKey]: a mesma chave deve ser reenviada ao repetir a mesma operação
@@ -76,13 +85,29 @@ class ApiClient {
     Map<String, String>? query,
     Map<String, dynamic>? body,
     String? idempotencyKey,
+  }) async => _decode(
+    await _exchange(
+      method,
+      path,
+      query: query,
+      body: body,
+      idempotencyKey: idempotencyKey,
+    ),
+  );
+
+  Future<http.Response> _exchange(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+    String? idempotencyKey,
+    String accept = 'application/json',
   }) async {
     final uri = baseUrl.replace(
       path: _join(baseUrl.path, path),
       queryParameters: (query == null || query.isEmpty) ? null : query,
     );
-    final request = http.Request(method, uri)
-      ..headers['Accept'] = 'application/json';
+    final request = http.Request(method, uri)..headers['Accept'] = accept;
     final token = _accessToken();
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (idempotencyKey != null) {
@@ -93,9 +118,8 @@ class ApiClient {
         ..headers['Content-Type'] = 'application/json'
         ..bodyBytes = utf8.encode(jsonEncode(body));
     }
-    final http.Response response;
     try {
-      response = await http.Response.fromStream(
+      return await http.Response.fromStream(
         await _http.send(request).timeout(timeout),
       ).timeout(timeout);
     } on TimeoutException {
@@ -103,7 +127,6 @@ class ApiClient {
     } on http.ClientException {
       throw const NetworkFailure('connection');
     }
-    return _decode(response);
   }
 
   Object? _decode(http.Response response) {

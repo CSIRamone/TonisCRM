@@ -99,7 +99,7 @@ final class SubscriptionViewProvider
   }
 }
 
-String _$subscriptionViewHash() => r'7dfadce55e152851c497c99d52dc88d926595794';
+String _$subscriptionViewHash() => r'89d6fa9385ea58cd9b939b6aeee419fb1aaaeea8';
 
 /// Planos à venda. Só é lido dentro de código protegido por `kBillingUiCompiled`.
 
