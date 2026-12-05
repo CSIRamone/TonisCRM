@@ -250,4 +250,114 @@ void main() {
     );
     expect(() => webPortalBillingUri('nada'), throwsStateError);
   });
+
+  group('token vencido', () {
+    ApiClient withRefresh(
+      MockClientHandler handler, {
+      required String? Function() token,
+      required Future<bool> Function() refresh,
+    }) => ApiClient(
+      baseUrl: Uri.parse('http://api.test'),
+      httpClient: MockClient(handler),
+      accessToken: token,
+      refreshSession: refresh,
+    );
+
+    test('401 com token: renova e repete uma vez com o token novo', () async {
+      var token = 'velho';
+      final seen = <String>[];
+      final api = withRefresh(
+        (req) async {
+          seen.add(
+            '${req.headers['Authorization']} ${req.headers['Idempotency-Key']}',
+          );
+          return token == 'velho'
+              ? _json(401, {
+                  'code': 'unauthenticated',
+                }, type: 'application/problem+json')
+              : _json(200, {'ok': true});
+        },
+        token: () => token,
+        refresh: () async {
+          token = 'novo';
+          return true;
+        },
+      );
+      expect(await api.send('POST', '/v1/x', idempotencyKey: 'k1'), {
+        'ok': true,
+      });
+      expect(seen, ['Bearer velho k1', 'Bearer novo k1']);
+    });
+
+    test('step-up-required não dispara refresh', () async {
+      var refreshed = 0;
+      final api = withRefresh(
+        (_) async => _json(401, {
+          'status': 401,
+          'code': 'step-up-required',
+          'title': '',
+        }, type: 'application/problem+json'),
+        token: () => 't',
+        refresh: () async {
+          refreshed++;
+          return true;
+        },
+      );
+      await expectLater(
+        api.send('POST', '/v1/x'),
+        throwsA(
+          isA<ApiProblem>().having((e) => e.code, 'code', 'step-up-required'),
+        ),
+      );
+      expect(refreshed, 0);
+    });
+
+    test('sem token ou refresh recusado: devolve o 401 original', () async {
+      var calls = 0;
+      var refreshed = 0;
+      Future<http.Response> handler(http.Request _) async {
+        calls++;
+        return _json(401, {
+          'status': 401,
+          'code': 'unauthenticated',
+          'title': '',
+        }, type: 'application/problem+json');
+      }
+
+      final anonymous = withRefresh(
+        handler,
+        token: () => null,
+        refresh: () async {
+          refreshed++;
+          return true;
+        },
+      );
+      await expectLater(anonymous.getJson('/v1/x'), throwsA(isA<ApiProblem>()));
+      expect(refreshed, 0);
+
+      final refused = withRefresh(
+        handler,
+        token: () => 't',
+        refresh: () async {
+          refreshed++;
+          return false;
+        },
+      );
+      await expectLater(refused.getJson('/v1/x'), throwsA(isA<ApiProblem>()));
+      expect(refreshed, 1);
+      expect(calls, 2);
+    });
+  });
+
+  test('cabeçalhos fixos vão em toda requisição', () async {
+    final api = ApiClient(
+      baseUrl: Uri.parse('http://api.test'),
+      httpClient: MockClient((req) async {
+        expect(req.headers['X-Tonis-Client'], 'web');
+        return _json(200, {});
+      }),
+      defaultHeaders: const {'X-Tonis-Client': 'web'},
+    );
+    await api.getJson('/v1/x');
+  });
 }

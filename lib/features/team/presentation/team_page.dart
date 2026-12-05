@@ -9,6 +9,7 @@ import '../../../core/session/session.dart';
 import '../../../core/time/business_date.dart';
 import '../../subscription/application/subscription_providers.dart';
 import '../../subscription/domain/subscription_view.dart';
+import '../../auth/presentation/step_up.dart';
 import '../application/team_controller.dart';
 import '../domain/team_view.dart';
 import 'invite_dialog.dart';
@@ -169,9 +170,13 @@ class _TeamContent extends ConsumerWidget {
         roles: TeamRules.invitableRoles(me),
         onSubmit: (email, role, key) async {
           try {
-            await ref
-                .read(teamControllerProvider.notifier)
-                .invite(email: email, role: role, idempotencyKey: key);
+            await withStepUp(
+              context,
+              ref,
+              () => ref
+                  .read(teamControllerProvider.notifier)
+                  .invite(email: email, role: role, idempotencyKey: key),
+            );
             return null;
           } on Object catch (e) {
             return problemMessage(e);
@@ -194,6 +199,7 @@ class _TeamContent extends ConsumerWidget {
     if (!ok || !context.mounted) return;
     await _run(
       context,
+      ref,
       () => ref.read(teamControllerProvider.notifier).revokeInvite(i.inviteId),
       'Convite revogado.',
     );
@@ -226,6 +232,7 @@ class _TeamContent extends ConsumerWidget {
     if (role == null || !context.mounted) return;
     await _run(
       context,
+      ref,
       () => ref
           .read(teamControllerProvider.notifier)
           .changeRole(target.memberId, role),
@@ -250,6 +257,7 @@ class _TeamContent extends ConsumerWidget {
     if (!ok || !context.mounted) return;
     await _run(
       context,
+      ref,
       () => ref.read(teamControllerProvider.notifier).remove(target.memberId),
       isMe ? 'Você saiu da equipe.' : 'Membro removido.',
     );
@@ -257,11 +265,12 @@ class _TeamContent extends ConsumerWidget {
 
   static Future<void> _run(
     BuildContext context,
+    WidgetRef ref,
     Future<void> Function() action,
     String success,
   ) async {
     try {
-      await action();
+      await withStepUp(context, ref, action);
       if (context.mounted) _snack(context, success);
     } on Object catch (e) {
       if (context.mounted) _snack(context, problemMessage(e));

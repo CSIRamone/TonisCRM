@@ -7,6 +7,7 @@ import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
 import '../../../core/session/session.dart';
 import '../../../core/time/business_date.dart';
+import '../../auth/presentation/step_up.dart';
 import '../application/commission_providers.dart';
 import '../domain/commission_models.dart';
 
@@ -207,9 +208,13 @@ class _EntryCard extends ConsumerWidget {
       if (ok != true || !context.mounted) return;
     }
     try {
-      final updated = await ref
-          .read(commissionsControllerProvider.notifier)
-          .approve(entry.commissionId);
+      final updated = await withStepUp(
+        context,
+        ref,
+        () => ref
+            .read(commissionsControllerProvider.notifier)
+            .approve(entry.commissionId),
+      );
       if (context.mounted) {
         _snack(
           context,
@@ -230,9 +235,13 @@ class _EntryCard extends ConsumerWidget {
     );
     if (reason == null || !context.mounted) return;
     try {
-      await ref
-          .read(commissionsControllerProvider.notifier)
-          .reject(entry.commissionId, reason);
+      await withStepUp(
+        context,
+        ref,
+        () => ref
+            .read(commissionsControllerProvider.notifier)
+            .reject(entry.commissionId, reason),
+      );
       if (context.mounted) _snack(context, 'Comissão recusada.');
     } on Object catch (e) {
       if (context.mounted) _snack(context, problemMessage(e));

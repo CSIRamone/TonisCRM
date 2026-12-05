@@ -9,6 +9,9 @@ import 'api_exception.dart';
 /// Devolve o token de acesso da sessão atual, ou `null` sem sessão.
 typedef AccessTokenSource = String? Function();
 
+/// Renova a sessão depois de um 401; `true` se há token novo para repetir a chamada.
+typedef SessionRefresher = Future<bool> Function();
+
 /// Cliente HTTP fino sobre o contrato `tonis-crm-api/api/openapi.yaml`.
 ///
 /// Converte problem+json em [ApiProblem] e falhas de rede em [NetworkFailure]. Nunca
@@ -18,9 +21,17 @@ class ApiClient {
     required this.baseUrl,
     required http.Client httpClient,
     AccessTokenSource? accessToken,
+    this.refreshSession,
+    this.defaultHeaders = const {},
     this.timeout = const Duration(seconds: 15),
   }) : _http = httpClient,
        _accessToken = accessToken ?? _noToken;
+
+  /// Chamado uma vez quando uma requisição com token volta 401 (token vencido).
+  final SessionRefresher? refreshSession;
+
+  /// Cabeçalhos fixos (ex. `X-Tonis-Client: web` no cliente de login do web).
+  final Map<String, String> defaultHeaders;
 
   final Uri baseUrl;
   final Duration timeout;
@@ -51,7 +62,9 @@ class ApiClient {
 
   /// GET binário (ex. PDF). Erros seguem o mesmo tratamento das chamadas JSON.
   Future<Uint8List> getBytes(String path, {required String accept}) async {
-    final response = await _exchange('GET', path, accept: accept);
+    final response = await _withRefresh(
+      () => _exchange('GET', path, accept: accept),
+    );
     if (response.statusCode == 200) return response.bodyBytes;
     _decode(response);
     throw UnexpectedResponse(response.statusCode);
@@ -86,14 +99,33 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? idempotencyKey,
   }) async => _decode(
-    await _exchange(
-      method,
-      path,
-      query: query,
-      body: body,
-      idempotencyKey: idempotencyKey,
+    await _withRefresh(
+      () => _exchange(
+        method,
+        path,
+        query: query,
+        body: body,
+        idempotencyKey: idempotencyKey,
+      ),
     ),
   );
+
+  /// Token vencido: renova a sessão e repete a chamada uma vez (a mesma Idempotency-Key).
+  Future<http.Response> _withRefresh(
+    Future<http.Response> Function() call,
+  ) async {
+    final hadToken = _accessToken() != null;
+    final response = await call();
+    if (response.statusCode != 401 || !hadToken || refreshSession == null) {
+      return response;
+    }
+    // Step-up também é 401, mas com código próprio: não é caso de refresh.
+    final body = _tryJson(response);
+    if (body is Map<String, dynamic> && body['code'] == 'step-up-required') {
+      return response;
+    }
+    return await refreshSession!() ? call() : response;
+  }
 
   Future<http.Response> _exchange(
     String method,
@@ -107,7 +139,9 @@ class ApiClient {
       path: _join(baseUrl.path, path),
       queryParameters: (query == null || query.isEmpty) ? null : query,
     );
-    final request = http.Request(method, uri)..headers['Accept'] = accept;
+    final request = http.Request(method, uri)
+      ..headers.addAll(defaultHeaders)
+      ..headers['Accept'] = accept;
     final token = _accessToken();
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (idempotencyKey != null) {

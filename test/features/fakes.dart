@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tonis_crm/core/auth/auth_controller.dart';
+import 'package:tonis_crm/core/auth/me.dart';
 import 'package:tonis_crm/core/money/money.dart';
 import 'package:tonis_crm/core/session/session.dart';
 import 'package:tonis_crm/core/theme/concrete_theme.dart';
@@ -277,4 +279,33 @@ CommissionEntry commissionEntry(
   status: status,
   selfApproval: selfApproval,
   firstApprovedBy: firstApprovedBy,
+);
+
+/// Login já feito; registra os step-ups pedidos. [stepUpError] faz o próximo falhar.
+class FakeAuthController extends AuthController {
+  final List<String> stepUps = [];
+  Object? stepUpError;
+
+  @override
+  AuthStatus build() => AuthStatus.signedIn;
+
+  @override
+  Future<void> stepUp({String? code, String? recoveryCode}) async {
+    stepUps.add(code ?? 'recovery:$recoveryCode');
+    final error = stepUpError;
+    stepUpError = null;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> logout() async => state = AuthStatus.signedOut;
+}
+
+Me fakeMe(String id, MemberRole role) => Me(
+  memberId: id,
+  organizationId: 'org',
+  organizationName: 'Empresa',
+  displayName: id[0].toUpperCase() + id.substring(1),
+  email: '$id@empresa.test',
+  role: role,
 );

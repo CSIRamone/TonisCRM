@@ -8,17 +8,20 @@ part of 'app_router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token.
+/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token. Sem sessão, as
+/// rotas protegidas levam a `/login?next=` (só caminhos da allowlist, ver [safeNext]).
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
 
-/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token.
+/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token. Sem sessão, as
+/// rotas protegidas levam a `/login?next=` (só caminhos da allowlist, ver [safeNext]).
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
-  /// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token.
+  /// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token. Sem sessão, as
+  /// rotas protegidas levam a `/login?next=` (só caminhos da allowlist, ver [safeNext]).
   AppRouterProvider._()
     : super(
         from: null,
@@ -52,4 +55,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'1720e991c63ef209c7c868cc4f72c60e096d87c5';
+String _$appRouterHash() => r'5f9eac26be249ad743e1edb94beab1b803b568b2';

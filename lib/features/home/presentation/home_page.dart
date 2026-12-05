@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/auth/me.dart';
 import '../../../core/design_system/design_system.dart';
 
 /// Início provisório: atalhos para as telas prontas. O painel real vem com vendas.
-class HomePage extends StatelessWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(meProvider).value;
     final text = Theme.of(context).textTheme;
     Widget entry(String title, String detail, String path) => Padding(
       padding: const EdgeInsets.only(bottom: ConcreteSpacing.sm),
@@ -34,10 +38,26 @@ class HomePage extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text("TONI'S CRM")),
+      appBar: AppBar(
+        title: const Text("TONI'S CRM"),
+        actions: [
+          TextButton(
+            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            child: const Text('Sair'),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(ConcreteSpacing.md),
         children: [
+          if (me != null) ...[
+            Text(me.displayName, style: text.titleLarge),
+            Text(
+              '${me.organizationName} · ${me.role.label}',
+              style: text.bodySmall,
+            ),
+            const SizedBox(height: ConcreteSpacing.md),
+          ],
           entry('Assinatura', 'Estado, prazos e vagas', '/cobranca'),
           entry('Equipe', 'Membros, convites e papéis', '/equipe'),
           entry('Comissões', 'Lançamentos e aprovação', '/comissoes'),

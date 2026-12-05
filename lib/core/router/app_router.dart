@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/password_setup_page.dart';
+import '../../features/auth/presentation/signup_page.dart';
 import '../../features/billing/presentation/pix_checkout_page.dart';
 import '../../features/commission/presentation/commissions_page.dart';
 import '../../features/commission/presentation/settings_page.dart';
@@ -8,15 +12,40 @@ import '../../features/design_system_gallery/presentation/gallery_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
 import '../../features/team/presentation/team_page.dart';
+import '../auth/auth_controller.dart';
+import '../presentation/async_states.dart';
+import 'safe_next.dart';
 
 part 'app_router.g.dart';
 
-/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token.
+/// Rotas do app. Links de e-mail apontam para estas rotas fixas, sem token. Sem sessão, as
+/// rotas protegidas levam a `/login?next=` (só caminhos da allowlist, ver [safeNext]).
 @riverpod
 GoRouter appRouter(Ref ref) {
+  final auth = ValueNotifier<AuthStatus>(ref.read(authControllerProvider));
+  ref.listen(authControllerProvider, (_, next) => auth.value = next);
   final router = GoRouter(
+    refreshListenable: auth,
+    redirect: (context, state) => authRedirect(auth.value, state.uri),
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomePage()),
+      GoRoute(
+        path: '/entrando',
+        builder: (context, state) => const Scaffold(body: LoadingView()),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) =>
+            LoginPage(next: state.uri.queryParameters['next']),
+      ),
+      GoRoute(
+        path: '/cadastro',
+        builder: (context, state) => const SignupPage(),
+      ),
+      GoRoute(
+        path: '/primeiro-acesso',
+        builder: (context, state) => const PasswordSetupPage(),
+      ),
       GoRoute(
         path: '/cobranca',
         builder: (context, state) => const SubscriptionPage(),
@@ -43,6 +72,32 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.dispose();
+    auth.dispose();
+  });
   return router;
+}
+
+/// Decide o redirecionamento pelo estado do login. Quem já entrou pode abrir as telas de
+/// login (elas mesmas levam adiante, depois de mostrar os códigos de recuperação).
+@visibleForTesting
+String? authRedirect(AuthStatus status, Uri uri) {
+  final path = uri.path;
+  final isPublic = kPublicPaths.contains(path);
+  final next = uri.queryParameters['next'];
+  switch (status) {
+    case AuthStatus.restoring:
+      if (isPublic || path == '/entrando') return null;
+      return Uri(path: '/entrando', queryParameters: {'next': path}).toString();
+    case AuthStatus.signedOut:
+      if (isPublic) return null;
+      final target = path == '/entrando' ? safeNext(next) : safeNext(path);
+      return target == '/'
+          ? '/login'
+          : Uri(path: '/login', queryParameters: {'next': target}).toString();
+    case AuthStatus.signedIn:
+      if (path == '/entrando') return safeNext(next);
+      return null;
+  }
 }

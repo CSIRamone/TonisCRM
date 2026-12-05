@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tonis_crm/core/auth/auth_controller.dart';
+import 'package:tonis_crm/core/auth/me.dart';
 import 'package:tonis_crm/core/money/money.dart';
 import 'package:tonis_crm/core/network/api_exception.dart';
 import 'package:tonis_crm/core/session/session.dart';
@@ -17,8 +19,10 @@ const _forbidden = ApiProblem(status: 403, code: 'forbidden-role', title: '');
 void main() {
   late FakeCommissionRepository repo;
   late FakeTeamRepository team;
+  late FakeAuthController auth;
 
   setUp(() {
+    auth = FakeAuthController();
     repo = FakeCommissionRepository(
       current: const OrgSettings(
         version: 1,
@@ -55,6 +59,8 @@ void main() {
         commissionRepositoryProvider.overrideWithValue(repo),
         teamRepositoryProvider.overrideWithValue(team),
         sessionControllerProvider.overrideWith(() => SignedIn(me)),
+        meProvider.overrideWith((ref) async => fakeMe(me, role)),
+        authControllerProvider.overrideWith(() => auth),
       ],
     );
   }
@@ -85,7 +91,7 @@ void main() {
       expect(find.text('Informe de 0 a 100, ex. 5 ou 2,5.'), findsOneWidget);
     });
 
-    testWidgets('sem MFA recente, mostra o pedido de confirmação', (
+    testWidgets('sem MFA recente, pede o código e repete o salvamento', (
       tester,
     ) async {
       repo.failNext.add(
@@ -94,10 +100,54 @@ void main() {
       await pump(tester, const SettingsPage());
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Confirme sua identidade com o código MFA para continuar.'),
-        findsOneWidget,
+      expect(find.text('Confirme sua identidade'), findsOneWidget);
+
+      // Código errado: o diálogo continua aberto com o erro.
+      auth.stepUpError = const ApiProblem(
+        status: 401,
+        code: 'mfa-invalid',
+        title: '',
       );
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        '000000',
+      );
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirme sua identidade'), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        '123456',
+      );
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      expect(auth.stepUps, ['000000', '123456']);
+      expect(find.text('Confirme sua identidade'), findsNothing);
+      expect(repo.calls, hasLength(2));
+      expect(find.text('Configurações salvas.'), findsOneWidget);
+    });
+
+    testWidgets('cancelar o pedido de MFA mostra o erro original', (
+      tester,
+    ) async {
+      repo.failNext.add(
+        const ApiProblem(status: 401, code: 'step-up-required', title: ''),
+      );
+      await pump(tester, const SettingsPage());
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(auth.stepUps, isEmpty);
+      expect(repo.calls, hasLength(1));
+      expect(find.textContaining('código MFA'), findsOneWidget);
     });
 
     testWidgets('vendedor só lê e não vê as regras', (tester) async {

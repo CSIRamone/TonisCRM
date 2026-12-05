@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tonis_crm/core/auth/auth_controller.dart';
 import 'package:tonis_crm/core/network/api_exception.dart';
 import 'package:tonis_crm/core/session/session.dart';
 import 'package:tonis_crm/features/subscription/application/subscription_providers.dart';
@@ -13,6 +14,7 @@ import '../fakes.dart';
 
 void main() {
   late FakeTeamRepository repo;
+  late FakeAuthController auth;
 
   TeamView team({int limit = 5, List<Invite> invites = const []}) {
     final members = [
@@ -46,6 +48,7 @@ void main() {
           ),
         ),
         sessionControllerProvider.overrideWith(() => SignedIn(me)),
+        authControllerProvider.overrideWith(() => auth),
       ],
     );
   }
@@ -55,7 +58,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  setUp(() => repo = FakeTeamRepository(team()));
+  setUp(() {
+    repo = FakeTeamRepository(team());
+    auth = FakeAuthController();
+  });
 
   testWidgets('mostra vagas, membros e quem é você', (tester) async {
     await pump(tester);
@@ -204,14 +210,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gerente'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('código MFA'), findsOneWidget);
+    expect(find.text('Confirme sua identidade'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ações para Bruno'));
+    // Usa um código de recuperação no lugar do app autenticador.
+    await tester.tap(find.text('Usar código de recuperação'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Alterar papel'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'abcde-12345',
+    );
+    await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gerente'));
-    await tester.pumpAndSettle();
+    expect(auth.stepUps, ['recovery:abcde-12345']);
+    expect(repo.calls, ['role bruno MANAGER', 'role bruno MANAGER']);
     expect(find.text('Papel alterado para Gerente.'), findsOneWidget);
     expect(find.text('Gerente · bruno@empresa.test'), findsOneWidget);
   });

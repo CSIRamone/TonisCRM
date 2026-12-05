@@ -8,6 +8,7 @@ import '../../../core/presentation/async_states.dart';
 import '../../../core/session/session.dart';
 import '../../../core/time/business_date.dart';
 import '../../team/domain/team_view.dart' show Member;
+import '../../auth/presentation/step_up.dart';
 import '../application/commission_providers.dart';
 import '../domain/commission_models.dart';
 
@@ -201,14 +202,18 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
       _saving = true;
     });
     try {
-      await ref
-          .read(settingsControllerProvider.notifier)
-          .save(
-            segment: _segment,
-            commissionBase: _base,
-            defaultCommissionBps: bps,
-            goalsEnabled: _goals,
-          );
+      await withStepUp(
+        context,
+        ref,
+        () => ref
+            .read(settingsControllerProvider.notifier)
+            .save(
+              segment: _segment,
+              commissionBase: _base,
+              defaultCommissionBps: bps,
+              goalsEnabled: _goals,
+            ),
+      );
       if (mounted) _snack(context, 'Configurações salvas.');
     } on Object catch (e) {
       if (mounted) _snack(context, problemMessage(e));
@@ -297,9 +302,13 @@ class _RulesSection extends ConsumerWidget {
     if (result == null || !context.mounted) return;
     final (memberId, bps) = result;
     try {
-      await ref
-          .read(commissionRulesControllerProvider.notifier)
-          .setRule(RuleScope.seller, memberId, bps);
+      await withStepUp(
+        context,
+        ref,
+        () => ref
+            .read(commissionRulesControllerProvider.notifier)
+            .setRule(RuleScope.seller, memberId, bps),
+      );
       if (context.mounted) _snack(context, 'Taxa definida.');
     } on Object catch (e) {
       if (context.mounted) _snack(context, problemMessage(e));
@@ -312,9 +321,13 @@ class _RulesSection extends ConsumerWidget {
     CommissionRule r,
   ) async {
     try {
-      await ref
-          .read(commissionRulesControllerProvider.notifier)
-          .removeRule(r.scope, r.targetId);
+      await withStepUp(
+        context,
+        ref,
+        () => ref
+            .read(commissionRulesControllerProvider.notifier)
+            .removeRule(r.scope, r.targetId),
+      );
       if (context.mounted) {
         _snack(context, 'Regra removida. Vale a próxima na precedência.');
       }

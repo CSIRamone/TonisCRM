@@ -2,7 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'session.g.dart';
 
-/// Sessão autenticada. O token fica só em memória (o armazenamento seguro entra com o login).
+/// Sessão autenticada. O access token fica só em memória; o refresh fica no armazenamento
+/// seguro (mobile) ou num cookie HttpOnly (web). Ver [AuthController].
 final class Session {
   const Session({required this.accessToken, required this.memberId});
 
@@ -12,7 +13,7 @@ final class Session {
   final String memberId;
 }
 
-/// Sessão atual; `null` até a iteração de login (identity) preencher.
+/// Sessão atual; `null` sem login. Preenchida pelo AuthController.
 @Riverpod(keepAlive: true)
 class SessionController extends _$SessionController {
   @override

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/network/api_exception.dart';
+import '../../../core/auth/me.dart';
 import '../../../core/network/network_providers.dart';
 import '../../../core/session/session.dart';
 import '../../team/application/team_controller.dart';
@@ -44,40 +44,18 @@ final class CommissionViewer {
   }
 }
 
-/// O papel não vem em nenhum endpoint de leitura comum: a equipe só responde a admins e as
-/// regras só a gerentes e admins. O 403 de cada um diz o papel.
+/// Papel pelo `GET /v1/me`; nomes da equipe só para admins (a equipe só responde a eles).
 @riverpod
 Future<CommissionViewer> commissionViewer(Ref ref) async {
-  final session = ref.watch(sessionControllerProvider);
-  if (session == null) {
-    throw const ApiProblem(status: 401, code: 'unauthenticated', title: '');
-  }
-  try {
-    final team = await ref.watch(teamControllerProvider.future);
-    final me = team.members
-        .where((m) => m.memberId == session.memberId)
-        .firstOrNull;
-    return CommissionViewer(
-      memberId: session.memberId,
-      role: me?.role ?? MemberRole.seller,
-      members: team.members,
-    );
-  } on ApiProblem catch (e) {
-    if (e.code != 'forbidden-role') rethrow;
-  }
-  try {
-    await ref.watch(commissionRulesControllerProvider.future);
-    return CommissionViewer(
-      memberId: session.memberId,
-      role: MemberRole.manager,
-    );
-  } on ApiProblem catch (e) {
-    if (e.code != 'forbidden-role') rethrow;
-    return CommissionViewer(
-      memberId: session.memberId,
-      role: MemberRole.seller,
-    );
-  }
+  final me = await ref.watch(meProvider.future);
+  final members = me.role.isAdmin
+      ? (await ref.watch(teamControllerProvider.future)).members
+      : const <Member>[];
+  return CommissionViewer(
+    memberId: me.memberId,
+    role: me.role,
+    members: members,
+  );
 }
 
 @riverpod

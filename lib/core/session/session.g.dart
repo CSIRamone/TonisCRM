@@ -8,15 +8,15 @@ part of 'session.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Sessão atual; `null` até a iteração de login (identity) preencher.
+/// Sessão atual; `null` sem login. Preenchida pelo AuthController.
 
 @ProviderFor(SessionController)
 final sessionControllerProvider = SessionControllerProvider._();
 
-/// Sessão atual; `null` até a iteração de login (identity) preencher.
+/// Sessão atual; `null` sem login. Preenchida pelo AuthController.
 final class SessionControllerProvider
     extends $NotifierProvider<SessionController, Session?> {
-  /// Sessão atual; `null` até a iteração de login (identity) preencher.
+  /// Sessão atual; `null` sem login. Preenchida pelo AuthController.
   SessionControllerProvider._()
     : super(
         from: null,
@@ -46,7 +46,7 @@ final class SessionControllerProvider
 
 String _$sessionControllerHash() => r'b69fb3aa7ced279b2e5fd282f28545e133ab3465';
 
-/// Sessão atual; `null` até a iteração de login (identity) preencher.
+/// Sessão atual; `null` sem login. Preenchida pelo AuthController.
 
 abstract class _$SessionController extends $Notifier<Session?> {
   Session? build();
