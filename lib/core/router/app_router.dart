@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/billing/presentation/pix_checkout_page.dart';
+import '../../features/commission/presentation/commissions_page.dart';
+import '../../features/commission/presentation/settings_page.dart';
 import '../../features/design_system_gallery/presentation/gallery_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
@@ -27,6 +29,14 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(path: '/equipe', builder: (context, state) => const TeamPage()),
+      GoRoute(
+        path: '/configuracoes',
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/comissoes',
+        builder: (context, state) => const CommissionsPage(),
+      ),
       GoRoute(
         path: '/design',
         builder: (context, state) => const GalleryPage(),

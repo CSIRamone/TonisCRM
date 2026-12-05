@@ -42,6 +42,19 @@ String problemMessage(Object error) => switch (error) {
       'Não foi possível gerar o Pix agora. Tente de novo em instantes.',
     'invoice-not-found' => 'Fatura não encontrada.',
     'invoice-not-paid' => 'O recibo só fica disponível depois do pagamento.',
+    'rate-invalid' => 'A comissão precisa ficar entre 0% e 100%.',
+    'settings-invalid' => 'Preencha todas as configurações.',
+    'rule-not-found' => 'Esta regra já foi removida.',
+    'rule-scope-invalid' => 'Tipo de regra inválido.',
+    'commission-not-found' => 'Comissão não encontrada.',
+    'commission-already-decided' =>
+      'Esta comissão já foi aprovada ou recusada.',
+    'second-approver-must-differ' =>
+      'A segunda aprovação precisa ser de outro administrador.',
+    'second-approval-requires-admin' =>
+      'Só um administrador dá a segunda aprovação.',
+    'reason-required' => 'Escreva o motivo (5 a 500 caracteres).',
+    'status-invalid' => 'Filtro inválido.',
     _ => 'Não foi possível concluir. Tente de novo.',
   },
   NetworkFailure() => 'Sem conexão com o servidor. Tente de novo.',

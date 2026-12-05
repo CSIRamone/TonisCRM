@@ -40,6 +40,12 @@ class HomePage extends StatelessWidget {
         children: [
           entry('Assinatura', 'Estado, prazos e vagas', '/cobranca'),
           entry('Equipe', 'Membros, convites e papéis', '/equipe'),
+          entry('Comissões', 'Lançamentos e aprovação', '/comissoes'),
+          entry(
+            'Configurações',
+            'Segmento, comissão e metas',
+            '/configuracoes',
+          ),
           entry('Design system', 'Componentes do tema Concreto', '/design'),
         ],
       ),

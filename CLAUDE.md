@@ -348,5 +348,43 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Recibo só no web; e-mail de "pagamento confirmado" usa o provedor `log`.
   - O portal web ainda não tem login, então o fluxo completo depende da iteração de login.
 
+**Iteração 4, configurações e comissão (05/12/2026):** backend verde (`./mvnw verify`: 196 testes + gates); app verde (131 testes, análise, gates, check de exclusão).
+- Configurações versionadas (`org_settings_version`, append-only):
+  - Campos: segmento, base da comissão (`GROSS` ou `NET_OF_DISCOUNT`), taxa padrão em pontos-base e metas.
+  - Todos leem; só admin altera, com step-up. Empresa nova nasce na versão 1.
+- Regras por vendedor ou cliente:
+  - Trocar encerra a regra atual e cria outra.
+  - Precedência: cliente > vendedor > padrão.
+- Fechamento:
+  - Porta `CommissionRecorder.recordClosedSale`, idempotente por venda. **Ainda não há módulo de vendas nem endpoint público de fechamento.**
+  - Snapshot imutável (trigger): valores, versão da configuração, base, regra e taxa.
+  - Frete e impostos fora da base; HALF_UP em centavos.
+- Aprovação:
+  - Vendedor não aprova; gerente ou admin aprova, com step-up.
+  - Autoaprovação recebe a flag `SELF_APPROVAL`. Com 2 ou mais admins, fica aguardando outro admin (decisão 8).
+  - Recusa exige motivo de 5 a 500 caracteres (fora da auditoria).
+- T1 a T10 não estavam definidos no plano; foram definidos assim:
+  - T1: padrão.
+  - T2: vendedor.
+  - T3: cliente.
+  - T4: GROSS.
+  - T5: NET_OF_DISCOUNT.
+  - T6: frete e impostos fora.
+  - T7: HALF_UP.
+  - T8: snapshot imune a mudanças posteriores.
+  - T9: autoaprovação com 1 admin.
+  - T10: 2ª aprovação com 2 ou mais admins.
+- App:
+  - `/configuracoes`: formulário (admin) e regras por vendedor.
+  - `/comissoes`: filtro por estado, aprovar e recusar.
+  - As ações escondidas espelham a regra do servidor. O papel é deduzido pelo 403 da equipe (só admin) e das regras (só gerente e admin).
+- Correção de teste: o `EmailOutboxTest` dependia do relógio do contêiner (a VM do Colima estava adiantada); agora usa o horário da JVM.
+- Limitações conhecidas:
+  - `customer_id` sem FK (o módulo de clientes vem depois). Regras de cliente só são criadas pela API; o app lista e remove.
+  - Sem hierarquia de gerentes: qualquer gerente aprova a de qualquer vendedor.
+  - Sem tela de step-up/MFA no app: o 401 `step-up-required` só mostra a mensagem.
+  - Gerentes e vendedores veem "Vendedor" em vez do nome (a equipe só responde a admins).
+  - Metas: só o interruptor `goals_enabled`; as metas em si ainda não existem.
+
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
