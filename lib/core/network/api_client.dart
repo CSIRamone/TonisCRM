@@ -92,6 +92,30 @@ class ApiClient {
     throw const UnexpectedResponse(200);
   }
 
+  /// POST de texto (ex. CSV de importação). Devolve o objeto JSON da resposta.
+  Future<Map<String, dynamic>> sendText(
+    String path, {
+    required String text,
+    required String contentType,
+    Map<String, String>? query,
+    String? idempotencyKey,
+  }) async {
+    final result = _decode(
+      await _withRefresh(
+        () => _exchange(
+          'POST',
+          path,
+          query: query,
+          text: text,
+          contentType: contentType,
+          idempotencyKey: idempotencyKey,
+        ),
+      ),
+    );
+    if (result is Map<String, dynamic>) return result;
+    throw const UnexpectedResponse(200);
+  }
+
   Future<Object?> _send(
     String method,
     String path, {
@@ -132,6 +156,8 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    String? text,
+    String? contentType,
     String? idempotencyKey,
     String accept = 'application/json',
   }) async {
@@ -151,6 +177,11 @@ class ApiClient {
       request
         ..headers['Content-Type'] = 'application/json'
         ..bodyBytes = utf8.encode(jsonEncode(body));
+    } else if (text != null) {
+      request
+        ..headers['Content-Type'] =
+            '${contentType ?? 'text/plain'}; charset=utf-8'
+        ..bodyBytes = utf8.encode(text);
     }
     try {
       return await http.Response.fromStream(

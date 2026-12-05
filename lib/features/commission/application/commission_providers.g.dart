@@ -57,14 +57,12 @@ final class CommissionRepositoryProvider
 String _$commissionRepositoryHash() =>
     r'b8851f174620f0882732a7bddbdeafde1e9c4940';
 
-/// O papel não vem em nenhum endpoint de leitura comum: a equipe só responde a admins e as
-/// regras só a gerentes e admins. O 403 de cada um diz o papel.
+/// Papel pelo `GET /v1/me`; nomes da equipe só para admins (a equipe só responde a eles).
 
 @ProviderFor(commissionViewer)
 final commissionViewerProvider = CommissionViewerProvider._();
 
-/// O papel não vem em nenhum endpoint de leitura comum: a equipe só responde a admins e as
-/// regras só a gerentes e admins. O 403 de cada um diz o papel.
+/// Papel pelo `GET /v1/me`; nomes da equipe só para admins (a equipe só responde a eles).
 
 final class CommissionViewerProvider
     extends
@@ -74,8 +72,7 @@ final class CommissionViewerProvider
           FutureOr<CommissionViewer>
         >
     with $FutureModifier<CommissionViewer>, $FutureProvider<CommissionViewer> {
-  /// O papel não vem em nenhum endpoint de leitura comum: a equipe só responde a admins e as
-  /// regras só a gerentes e admins. O 403 de cada um diz o papel.
+  /// Papel pelo `GET /v1/me`; nomes da equipe só para admins (a equipe só responde a eles).
   CommissionViewerProvider._()
     : super(
         from: null,
@@ -102,7 +99,7 @@ final class CommissionViewerProvider
   }
 }
 
-String _$commissionViewerHash() => r'd6cfb77d2923f03448c1c537d30c3f260271335a';
+String _$commissionViewerHash() => r'31162a7d8750b4c332d7c0d7ec37d50ab36c5ec0';
 
 @ProviderFor(SettingsController)
 final settingsControllerProvider = SettingsControllerProvider._();

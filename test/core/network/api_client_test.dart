@@ -360,4 +360,27 @@ void main() {
     );
     await api.getJson('/v1/x');
   });
+
+  test('sendText envia CSV em UTF-8 com a chave e devolve o JSON', () async {
+    final api = ApiClient(
+      baseUrl: Uri.parse('http://api.test'),
+      httpClient: MockClient((req) async {
+        expect(req.headers['Content-Type'], 'text/csv; charset=utf-8');
+        expect(req.headers['Idempotency-Key'], 'k-12345678');
+        expect(req.url.queryParameters, {'dryRun': 'true'});
+        expect(utf8.decode(req.bodyBytes), 'nome\nSão João');
+        return _json(200, {'ok': true});
+      }),
+    );
+    expect(
+      await api.sendText(
+        '/v1/customers/import',
+        text: 'nome\nSão João',
+        contentType: 'text/csv',
+        query: const {'dryRun': 'true'},
+        idempotencyKey: 'k-12345678',
+      ),
+      {'ok': true},
+    );
+  });
 }

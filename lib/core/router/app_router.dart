@@ -8,6 +8,10 @@ import '../../features/auth/presentation/signup_page.dart';
 import '../../features/billing/presentation/pix_checkout_page.dart';
 import '../../features/commission/presentation/commissions_page.dart';
 import '../../features/commission/presentation/settings_page.dart';
+import '../../features/customer/presentation/customer_detail_page.dart';
+import '../../features/customer/presentation/customer_form_page.dart';
+import '../../features/customer/presentation/customers_page.dart';
+import '../../features/customer/presentation/import_customers_page.dart';
 import '../../features/design_system_gallery/presentation/gallery_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
@@ -58,6 +62,33 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(path: '/equipe', builder: (context, state) => const TeamPage()),
+      GoRoute(
+        path: '/clientes',
+        builder: (context, state) => const CustomersPage(),
+        routes: [
+          // Rotas fixas antes de `:id`.
+          GoRoute(
+            path: 'novo',
+            builder: (context, state) => const CustomerFormPage(),
+          ),
+          GoRoute(
+            path: 'importar',
+            builder: (context, state) => const ImportCustomersPage(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) =>
+                CustomerDetailPage(customerId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'editar',
+                builder: (context, state) =>
+                    CustomerEditPage(customerId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/configuracoes',
         builder: (context, state) => const SettingsPage(),

@@ -15,6 +15,7 @@ String safeNext(String? next) {
 const kProtectedSections = {
   '',
   'cobranca',
+  'clientes',
   'equipe',
   'comissoes',
   'configuracoes',
