@@ -292,5 +292,28 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Guardar o token em armazenamento seguro.
   - Testar as telas manualmente contra a API real. Sem login não há token, e o plano proíbe token por dart-define.
 
+**Iteração 2, backoffice mínimo (05/12/2026):** verde (`./mvnw verify`: 142 testes + todos os gates).
+- Spring MVC + Thymeleaf em `/bo`, com `SecurityFilterChain` própria (sessão). Desligado por padrão (`TONIS_BACKOFFICE_ENABLED`).
+  - `/bo` só existe no host dedicado; o host admin só serve `/bo`. Rota fora do papel → 404; CSRF inválido → 403.
+- MFA escolhido: passkey (WebAuthn, Yubico `webauthn-server-core`, UV obrigatório) + TOTP de reserva + 10 códigos de recuperação (HMAC).
+  - Senha em Argon2id (BouncyCastle), com hash falso para tempo constante. Segredo TOTP em AES-256-GCM (AAD = id do usuário).
+  - TOTP com ±1 passo e anti-reuso.
+  - Bloqueio progressivo no banco (5 erros → 15 min, dobrando até 24 h) e limite por IP. Alerta por e-mail a cada login.
+- Sessão de 15 min ociosa e 8 h absoluta. Cookie `__Host-tonis-bo`. CSP estrita sem JS inline, `noindex`.
+- Toda escrita: step-up ≤ 5 min, motivo e auditoria.
+- Preços (V3):
+  - Nova versão em `plan_price` (a app ganhou só INSERT), com início ≥ 24 h e variação ≤ ±30%. E-mail de diff aos donos.
+  - Revogação de versão futura em `plan_price_revocation` (append-only). `currentPrice` ignora revogadas.
+  - Concorrência por advisory lock, pois `FOR UPDATE` exigiria UPDATE.
+- Flags: `billing.surface` Android/web e versão mínima/atual/URL do APK. Sem chave de iOS.
+- Auditoria da plataforma lida pela função `platform_audit_entries` (RLS esconde linhas sem org).
+- Primeiro dono: `--tonis.backoffice.bootstrap-owner-email=...`, com senha digitada no console. Recusa se já existir usuário.
+- Limitações conhecidas:
+  - O caminho de sucesso do bootstrap não tem teste automatizado (só a recusa).
+  - Limite por IP e sessões ficam em memória (uma instância). Para várias instâncias: Spring Session JDBC e limite no banco/Redis.
+  - E-mail ainda no provedor `log`.
+  - Equipe de 1 pessoa: sem 4-olhos (iteração 9). Congelamento de 12 meses do grandfathering só na iteração 7.
+  - Ainda não testado num navegador real (os testes usam um autenticador WebAuthn simulado).
+
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
