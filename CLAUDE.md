@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4 e login (L) concluídas; ~33% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L) e clientes (C1) concluídas; ~37% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -170,7 +170,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | It. | Entrega | Tam. |
 |---|---|---|
 | L | Login: e-mail + senha + TOTP obrigatório, JWT ES256 com `kid`, refresh opaco rotativo com detecção de reuso, cadastro da empresa, primeiro acesso por convite, step-up no app. **Concluída** | M |
-| C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar) | M |
+| C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar). **Concluída** | M |
 | C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda | M |
 | C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente | G |
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional | M |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4 e L = 62 dias, **≈ 33%** (05/12/2026). Faltam ≈ 127 dias de trabalho (cobrança 47, núcleo do CRM 80).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L e C1 = 70 dias, **≈ 37%** (05/12/2026). Faltam ≈ 119 dias de trabalho (cobrança 47, núcleo do CRM 72).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -422,6 +422,23 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Recuperação do único admin sem MFA (72 h) não feita: hoje só pelos códigos de recuperação.
   - Com vários convites pendentes para o mesmo e-mail, aceita o mais recente.
   - E-mails em texto puro. macOS/iOS precisam do entitlement de Keychain na build de loja (C9).
+
+**Iteração C1, clientes (05/12/2026):** backend verde (`./mvnw verify`: 237 testes + gates, commit 208ca76); app verde (169 testes, análise, gates, check de exclusão, commit 0e30c4c).
+- Backend (módulo `customer`, RLS em `customer` e `customer_contact`, sem DELETE para a app):
+  - PF/PJ, CPF/CNPJ pelo dígito verificador (inclusive o CNPJ alfanumérico), único por empresa. Telefone em dígitos com o código do país.
+  - Carteira: vendedor vê, cria e edita só os seus (os outros respondem 404). Gerente e admin veem todos, trocam o responsável e transferem carteiras (step-up).
+  - Edição com versão otimista (409 `version-conflict`); contatos substituídos em bloco; arquivar e desarquivar.
+  - Busca sem acento (`search_key`), etiquetas (`text[]` com GIN), paginação `limit`/`offset`.
+  - Importação CSV (`;` ou `,`, cabeçalho em português, até 2.000 linhas): tudo ou nada, `dryRun`, erros só com linha e código.
+  - LGPD: exportar e anonimizar, só admin com step-up, flag `LGPD` na auditoria; anonimizar é definitivo (trigger) e mantém o registro.
+  - Auditoria só com nomes de campos. `commission_entry.customer_id` com FK; regra de comissão por cliente exige cliente existente (`customer.api.CustomerDirectory`).
+- App: `/clientes` (lista, busca, etiquetas, arquivados, transferir), `/clientes/novo`, `/clientes/:id`, `/clientes/:id/editar`, `/clientes/importar` (file_picker; UTF-8 ou Latin-1).
+- Limitações conhecidas:
+  - Busca com `LIKE` (sem `pg_trgm`); o termo vai na URL (não logar query string sem mascarar `q`).
+  - Trocar responsável e transferir só aparecem para admin no app (o gerente pode pela API, mas não lê a equipe). Não dá para escolher, no app, um membro já removido como origem da transferência.
+  - Planilha em Windows-1252 com aspas tipográficas ou € é lida como Latin-1 e pode falhar na validação.
+  - Sem endereço por CEP (consulta automática) e sem duplicidade por nome/telefone; sem offline (C6).
+  - Regras de comissão por cliente ainda só pela API (falta a tela).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
