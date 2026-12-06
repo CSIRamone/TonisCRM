@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4) e WhatsApp (C5) concluídas; ~54% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5) e sync/offline (C6) concluídas; ~62% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -175,14 +175,14 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente. **Concluída** | G |
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional. **Concluída** (lembrete só por e-mail; push no lançamento) | M |
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP). **Concluída** | P |
-| C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso | G |
+| C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso. **Concluída** (offline só carteira e pauta; check-in exige rede) | G |
 | C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor | M |
 | C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
 | C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4 e C5 = 103 dias, **≈ 54%** (06/12/2026). Faltam ≈ 86 dias de trabalho (cobrança 47, núcleo do CRM 39).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4, C5 e C6 = 118 dias, **≈ 62%** (06/12/2026). Faltam ≈ 71 dias de trabalho (cobrança 47, núcleo do CRM 24).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -222,7 +222,7 @@ Definition of Done:
 - Prazo de comunicação à ANPD (3 dias úteis?).
 - Regras do CDC (arrependimento de 7 dias).
 - Impostos (contador) e NFS-e por município.
-- Versões: flutter_local_notifications e Drift no Flutter 3.35. Resolvidas em 04/12/2026: Spring Boot 4.2.0, Riverpod 3.1 + riverpod_generator 4.0, freezed 3.2, go_router 17. O Flutter local (3.35.2) está atrás das versões mais novas dos pacotes; avaliar upgrade.
+- Versões: flutter_local_notifications e Drift no Flutter 3.35. Resolvidas em 04/12/2026: Spring Boot 4.2.0, Riverpod 3.1 + riverpod_generator 4.0, freezed 3.2, go_router 17. Em 06/12/2026 o Flutter local foi para **3.38.10 (Dart 3.10.9)**, o último que roda no macOS 13 desta máquina (3.50 exige macOS 14). Com ele: drift 2.35 só runtime (sem drift_dev: o gerador novo exige meta 1.18) e sqlite3 3.5.x (o 3.6 exige meta 1.19). Ao subir a máquina para macOS 14, atualizar Flutter, drift_dev e sqlite3.
 
 ## 10. Como continuar
 Prompt sugerido para o Claude:
@@ -493,6 +493,25 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Sem API oficial nem confirmação de entrega: vale o que o vendedor marca.
   - Sem opt-out do cliente por canal; a exportação LGPD do cliente ainda não inclui os registros de contato.
   - No modo sequência, a mensagem é a do modelo (sem editar por cliente) e `{contato}` vira o nome do cliente; o "Você enviou?" é por toque, sem detectar a volta do WhatsApp.
+
+**Iteração C6, sync/offline no mobile (06/12/2026):** backend verde (`./mvnw verify`: 282 testes + gates, commit 6e90c76); app verde (218 testes, análise, gates, check de exclusão, commit 73077ea).
+- Backend (V12): coluna `change_xid xid8` (trigger com `pg_current_xact_id()`) em `customer` e `agenda_item`; `sync_tombstone` (RLS FORCE, sem DELETE) preenchida por trigger quando o responsável muda.
+  - `GET /v1/customers/changes` e `GET /v1/agenda/changes`: carga completa paginada por id e depois rodadas de mudanças pelo `xmin` do snapshot da rodada anterior (transação aberta durante a leitura não perde linha; reenvio na sobreposição é inofensivo). Cursor opaco amarrado a pessoa e papel; inválido, de outra pessoa, com mais de 30 dias ou com mais de 5000 remoções pede recarga (`reset`).
+  - Vendedor recebe só a própria carteira; arquivado, fora da carteira ou fora da janela da pauta (90 dias para trás e para frente) vira remoção. Organização sempre do token.
+  - Edição de cliente e edição/concluir/reabrir/cancelar compromisso aceitam `Idempotency-Key` opcional (a fila do app manda a mesma chave a cada tentativa).
+- App:
+  - Banco local cifrado (drift + SQLite3MultipleCiphers, ChaCha20): chave aleatória de 32 bytes no Keychain/Keystore (só este aparelho); sem a cifra o banco não abre (falha fechado); ilegível, é apagado e recriado. Amarrado à pessoa: troca de pessoa ou saída apaga cópia, fila e avisos.
+  - Sync ao entrar, a cada 2 min, ao voltar para o app e logo após uma escrita na fila: primeiro envia a fila (na ordem, mesma chave), depois puxa os feeds. Recusa definitiva (conflito de versão, regra, acesso): **servidor vence**, a cópia volta ao que está lá e vira aviso; falha temporária repete até 8 vezes e depois desiste com aviso.
+  - Sem rede, carteira (lista, busca sem acento, etiquetas, detalhe) e pauta (dia, atrasados, detalhe) saem da cópia local; cadastrar/editar cliente e criar/editar/concluir/reabrir/cancelar compromisso entram na fila e aparecem na hora (itens novos com id provisório `pending:`). Passou de 72 h sem sincronizar: a cópia é apagada (a fila fica) e o app pede conexão.
+  - Abrir o app sem rede: entra com a sessão guardada se houver cópia da mesma pessoa dentro das 72 h; ao voltar a rede, renova o token antes de sincronizar. `/v1/me` fica em cache local.
+  - Faixa OFFLINE (com quantas alterações aguardam) e faixa de avisos no topo; tela `/sincronizacao` (estado, sincronizar agora, alterações não aplicadas).
+  - Offline desligado no web e em `flutter test` (os testes do offline ligam por override).
+- Limitações conhecidas:
+  - Flutter fixado em 3.38.10 (macOS 13 nesta máquina); drift sem codegen (SQL escrito à mão). Build nativa Android/iOS com SQLite3MultipleCiphers ainda não validada em aparelho (só no `flutter test` da máquina).
+  - Só carteira e pauta funcionam offline; funil, vendas, mensagens e ações sensíveis do cliente (responsável, arquivar, LGPD, importar) exigem rede. Check-in e "cancelar este e os próximos" exigem rede.
+  - Compromisso recorrente criado offline mostra só a primeira ocorrência até sincronizar; item criado offline não pode ser alterado até sincronizar.
+  - Sessão offline não pede MFA (vale a sessão já autenticada, dentro das 72 h).
+  - `sync_tombstone` não é podada (job de limpeza fica para depois); avisos guardam o nome digitado, só no banco cifrado do aparelho.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
