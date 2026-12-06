@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~71% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5 e 7, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~75% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -160,7 +160,7 @@ Tamanhos: P ≤ 3 dias; M ≈ 1 a 2 semanas; G ≥ 2 semanas.
 | 4 | Configurações da empresa e comissão (`org_settings_version`, snapshot no fechamento, testes T1 a T10). Independente | M |
 | 5 | E-mails e lembretes (D-7, D-3, D-1, carência, suspensão). **Concluída** | M |
 | 6 | Cartão recorrente (preapproval hospedado) e débito, se suportado | G |
-| 7 | Troca de plano e ciclo, cancelar, reativar, faturamento, pro-rata | M |
+| 7 | Troca de plano e ciclo, cancelar, reativar, faturamento, pro-rata. **Concluída** | M |
 | 8 | Backoffice operações: empresas, trial/carência, cortesia, webhooks, inadimplência | M |
 | 9 | Relatórios, exports, fila NFS-e, 4-eyes (**pós-lançamento**) | M |
 | 10 | Hardening, pentest, runbooks, alertas, E2E no sandbox | M |
@@ -180,9 +180,9 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
 | C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
 
-Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
+Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 7 → 8 → 6 → C8 → C9 → 10 (a 7 veio antes da 6 em 06/12/2026; a 6 espera credenciais do sandbox). A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, L, C1, C3, C2, C4, C5, C6 e C7 = 134 dias, **≈ 71%** (06/12/2026). Faltam ≈ 55 dias de trabalho (cobrança 39, núcleo do CRM 16). Próxima na ordem: **6** (cartão recorrente).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, L, C1, C3, C2, C4, C5, C6 e C7 = 142 dias, **≈ 75%** (06/12/2026). Faltam ≈ 47 dias de trabalho (cobrança 31, núcleo do CRM 16). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **8** (backoffice operações).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -532,6 +532,22 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Para todos os admins ativos (owner e admin). `EmailLayout`: texto + HTML escapado, só links fixos para `/cobranca`, sem valores, nome da empresa, imagens ou token.
 - App: `SubscriptionAlert` + banner no início com o mesmo aviso dos e-mails (admin) ou "avise o admin" (demais), levando a `/cobranca`.
 - Limitações conhecidas: sem preferência de e-mail por admin; sem lembrete de Pix aberto; reativação aponta para o suporte até a iteração 7.
+
+**Iteração 7, troca de plano, cancelar, reativar e faturamento (06/12/2026):** backend verde (`./mvnw verify`: 308 testes + gates, commit 8e5b092); app verde (244 testes, análise, gates, check de exclusão, commit fed7d1c). Feita antes da 6 (cartão), que depende do sandbox do Mercado Pago.
+- Cotação decide o tipo no servidor (`kind`, V15 em `billing_quote`/`invoice`, imutável):
+  - sem período pago em andamento (trial, carência, suspensa, **cancelada = reativação**): `PERIOD` de qualquer plano e ciclo; reativar usa o preço vigente;
+  - janela de renovação (D-7): `PERIOD` de qualquer plano e ciclo, emendado no fim do período (aqui entram plano menor e troca mensal/anual; precisa caber nas vagas);
+  - antes da janela: só `UPGRADE` (mais vagas, mesmo ciclo), `(novo − contratado) × dias restantes / dias do período`, HALF_UP, dia começado conta (`Proration`; exemplo do plano: R$ 39,92). Pago, troca plano, preço e vagas sem mexer no período. Cotado e o período mudou: `quote-stale`; pago depois: `DIVERGENT`.
+- Grandfathering com prazo: preço contratado vale até 12 meses após o reajuste (`contractedPriceEndsAt` = SQL `contracted_price_ends_at`); aviso `PRICE_D30` por e-mail 30 dias antes.
+- Cancelar: `POST /v1/subscription/cancellation`, só ORG_OWNER, step-up, motivo de lista fixa (só na auditoria). Trial/período pago: agenda (trial cancelado vira CANCELED no fim, sem carência); carência/suspensão: na hora. `DELETE` desfaz (qualquer admin). E-mails aos admins; o de cancelada agora explica como reativar.
+- Dados de faturamento: `GET/PUT /v1/billing/profile` (`billing_profile` com RLS, versão otimista, step-up, auditoria só com nomes de campos); saem no recibo. Validador de CPF/CNPJ foi para `shared.document` (backend) e `core/document` (app).
+- Correção: pagamento recusado em `applyPayment`/`applyUpgrade` deixava a transação rollback-only e nunca virava `DIVERGENT`.
+- App: planos mostram a ação (renovar, upgrade com pro-rata no diálogo, trocar na renovação, reativar, ou a dica de quando dá); cancelar/retomar; `/cobranca/dados`. Tudo dentro de `kBillingUiCompiled` (iOS só vê o estado).
+- Limitações conhecidas:
+  - Plano menor pago na janela reduz as vagas já no pagamento (não no início do novo período).
+  - Sem agendar troca para renovação automática (entra com o cartão, iteração 6).
+  - Reembolso do arrependimento de 7 dias é manual (backoffice/suporte).
+  - Upgrade antes da janela só para plano maior no mesmo ciclo; trocar ciclo no meio do período não existe.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
