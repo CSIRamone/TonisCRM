@@ -145,6 +145,12 @@ String problemMessage(Object error) => switch (error) {
     'opportunity-invalid' => 'Oportunidade inválida ou fechada.',
     'outcome-invalid' => 'Resultado muito longo (até 2000 caracteres).',
     'range-invalid' => 'Período inválido.',
+    'template-name-taken' => 'Já existe um modelo com esse nome.',
+    'template-limit-reached' => 'Limite de 50 modelos ativos. Arquive algum.',
+    'template-not-found' => 'Modelo não encontrado (pode ter sido arquivado).',
+    'template-body-invalid' => 'Texto do modelo: 1 a 1.000 caracteres.',
+    'template-invalid' => 'Modelo inexistente.',
+    'channel-invalid' => 'Canal inválido.',
     'commission-already-approved' =>
       'A comissão desta venda já foi aprovada. Fale com o administrador.',
     _ => 'Não foi possível concluir. Tente de novo.',

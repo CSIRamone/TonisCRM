@@ -7,6 +7,8 @@ import '../../features/agenda/presentation/agenda_detail_page.dart';
 import '../../features/agenda/presentation/agenda_form_page.dart';
 import '../../features/agenda/presentation/agenda_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/messaging/presentation/sequence_page.dart';
+import '../../features/messaging/presentation/templates_page.dart';
 import '../../features/auth/presentation/password_setup_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
 import '../../features/billing/presentation/pix_checkout_page.dart';
@@ -98,6 +100,16 @@ GoRouter appRouter(Ref ref) {
                     CustomerEditPage(customerId: state.pathParameters['id']!),
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/mensagens',
+        builder: (context, state) => const TemplatesPage(),
+        routes: [
+          GoRoute(
+            path: 'sequencia',
+            builder: (context, state) => const SequencePage(),
           ),
         ],
       ),

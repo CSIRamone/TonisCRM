@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/design_system/design_system.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
 import '../../auth/presentation/step_up.dart';
+import '../../messaging/application/messaging_providers.dart';
+import '../../messaging/presentation/whatsapp_flow.dart';
 import '../application/customer_providers.dart';
 import '../domain/customer_models.dart';
 import '../domain/documents.dart';
@@ -121,6 +124,17 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
+        if (!c.anonymized && whatsAppTargets(c).isNotEmpty)
+          Consumer(
+            builder: (context, ref, _) => Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => whatsAppToCustomer(context, ref, c),
+                icon: const Icon(Icons.chat_outlined),
+                label: const Text('WhatsApp'),
+              ),
+            ),
+          ),
         if (c.contacts.isNotEmpty) ...[
           const SizedBox(height: ConcreteSpacing.md),
           Text('Contatos', style: text.titleMedium),
@@ -143,6 +157,42 @@ class _Body extends StatelessWidget {
               ),
             ),
         ],
+        _ContactLog(customerId: c.customerId),
+      ],
+    );
+  }
+}
+
+/// Contatos registrados por WhatsApp (só quem, quando e o modelo).
+class _ContactLog extends ConsumerWidget {
+  const _ContactLog({required this.customerId});
+
+  static final _when = DateFormat("dd/MM/yyyy 'às' HH:mm", 'pt_BR');
+
+  final String customerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(contactLogProvider(customerId)).value;
+    if (items == null || items.isEmpty) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: ConcreteSpacing.md),
+        Text('Mensagens por WhatsApp', style: text.titleMedium),
+        for (final e in items)
+          Padding(
+            padding: const EdgeInsets.only(top: ConcreteSpacing.xs),
+            child: Text(
+              [
+                _when.format(e.createdAt.toLocal()),
+                ?e.actorName,
+                if (e.templateName != null) 'modelo ${e.templateName}',
+              ].join(' · '),
+              style: text.bodySmall,
+            ),
+          ),
       ],
     );
   }

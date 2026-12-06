@@ -60,6 +60,11 @@ class HomePage extends ConsumerWidget {
           ],
           entry('Clientes', 'Carteira, busca e importação', '/clientes'),
           entry('Pauta', 'Visitas, ligações e tarefas do dia', '/pauta'),
+          entry(
+            'Mensagens',
+            'Modelos de WhatsApp e modo sequência',
+            '/mensagens',
+          ),
           entry('Funil', 'Oportunidades, etapas e atividades', '/funil'),
           entry('Vendas', 'Pedidos, fechamento e cancelamento', '/vendas'),
           entry('Produtos', 'Catálogo e preços', '/produtos'),

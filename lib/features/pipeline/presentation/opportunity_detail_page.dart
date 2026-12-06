@@ -7,6 +7,8 @@ import '../../../core/design_system/design_system.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
 import '../../agenda/domain/agenda_models.dart';
+import '../../customer/application/customer_providers.dart';
+import '../../messaging/presentation/whatsapp_flow.dart';
 import '../application/pipeline_providers.dart';
 import '../domain/pipeline_models.dart';
 
@@ -182,6 +184,12 @@ class _DetailState extends ConsumerState<_Detail> {
               icon: const Icon(Icons.event),
               label: const Text('Agendar compromisso'),
             ),
+          if (open)
+            TextButton.icon(
+              onPressed: _busy ? null : _whatsApp,
+              icon: const Icon(Icons.chat_outlined),
+              label: const Text('WhatsApp'),
+            ),
           const SizedBox(height: ConcreteSpacing.lg),
           Text('Registrar atividade', style: text.titleMedium),
           Wrap(
@@ -264,6 +272,28 @@ class _DetailState extends ConsumerState<_Detail> {
       'Atividade registrada.',
     );
     if (ok) _note.clear();
+  }
+
+  Future<void> _whatsApp() async {
+    final o = widget.opportunity;
+    try {
+      final customer = await ref.read(
+        customerDetailProvider(o.customerId).future,
+      );
+      if (!mounted) return;
+      await whatsAppToCustomer(
+        context,
+        ref,
+        customer,
+        opportunityId: o.opportunityId,
+      );
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(problemMessage(e))));
+      }
+    }
   }
 
   Future<void> _lose() async {
