@@ -14,6 +14,10 @@ import '../../features/customer/presentation/customers_page.dart';
 import '../../features/customer/presentation/import_customers_page.dart';
 import '../../features/design_system_gallery/presentation/gallery_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/sales/presentation/products_page.dart';
+import '../../features/sales/presentation/sale_detail_page.dart';
+import '../../features/sales/presentation/sale_form_page.dart';
+import '../../features/sales/presentation/sales_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
 import '../../features/team/presentation/team_page.dart';
 import '../auth/auth_controller.dart';
@@ -88,6 +92,32 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/vendas',
+        builder: (context, state) => const SalesPage(),
+        routes: [
+          GoRoute(
+            path: 'nova',
+            builder: (context, state) => const SaleFormPage(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) =>
+                SaleDetailPage(saleId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'editar',
+                builder: (context, state) =>
+                    SaleEditPage(saleId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/produtos',
+        builder: (context, state) => const ProductsPage(),
       ),
       GoRoute(
         path: '/configuracoes',

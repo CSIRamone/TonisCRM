@@ -133,7 +133,7 @@ final class CustomerQueryControllerProvider
 }
 
 String _$customerQueryControllerHash() =>
-    r'ec36b663169af2f41ebb2129acbe8417dd86ecec';
+    r'089e58501052f92c0b0b882bf0f55df4ad6893c9';
 
 /// Busca, etiqueta e arquivados.
 

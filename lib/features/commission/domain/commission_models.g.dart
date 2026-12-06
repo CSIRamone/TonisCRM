@@ -154,4 +154,5 @@ const _$CommissionStatusEnumMap = {
   CommissionStatus.awaitingSecondApproval: 'AWAITING_SECOND_APPROVAL',
   CommissionStatus.approved: 'APPROVED',
   CommissionStatus.rejected: 'REJECTED',
+  CommissionStatus.canceled: 'CANCELED',
 };

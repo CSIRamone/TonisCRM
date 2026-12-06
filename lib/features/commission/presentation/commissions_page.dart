@@ -262,6 +262,7 @@ class _StatusLabel extends StatelessWidget {
       CommissionStatus.awaitingSecondApproval => StatusShape.triangle,
       CommissionStatus.approved => StatusShape.dot,
       CommissionStatus.rejected => StatusShape.cross,
+      CommissionStatus.canceled => StatusShape.square,
     };
     return Row(
       mainAxisSize: MainAxisSize.min,

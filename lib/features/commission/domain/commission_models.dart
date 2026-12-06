@@ -94,7 +94,9 @@ enum CommissionStatus {
   @JsonValue('APPROVED')
   approved('APROVADA', 'Aprovadas'),
   @JsonValue('REJECTED')
-  rejected('RECUSADA', 'Recusadas');
+  rejected('RECUSADA', 'Recusadas'),
+  @JsonValue('CANCELED')
+  canceled('ESTORNADA', 'Estornadas');
 
   const CommissionStatus(this.label, this.filterLabel);
 
@@ -106,6 +108,7 @@ enum CommissionStatus {
     awaitingSecondApproval => 'AWAITING_SECOND_APPROVAL',
     approved => 'APPROVED',
     rejected => 'REJECTED',
+    canceled => 'CANCELED',
   };
 }
 
