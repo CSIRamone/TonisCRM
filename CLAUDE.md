@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5 e 7, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~75% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~79% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -161,7 +161,7 @@ Tamanhos: P ≤ 3 dias; M ≈ 1 a 2 semanas; G ≥ 2 semanas.
 | 5 | E-mails e lembretes (D-7, D-3, D-1, carência, suspensão). **Concluída** | M |
 | 6 | Cartão recorrente (preapproval hospedado) e débito, se suportado | G |
 | 7 | Troca de plano e ciclo, cancelar, reativar, faturamento, pro-rata. **Concluída** | M |
-| 8 | Backoffice operações: empresas, trial/carência, cortesia, webhooks, inadimplência | M |
+| 8 | Backoffice operações: empresas, trial/carência, cortesia, webhooks, inadimplência. **Concluída** | M |
 | 9 | Relatórios, exports, fila NFS-e, 4-eyes (**pós-lançamento**) | M |
 | 10 | Hardening, pentest, runbooks, alertas, E2E no sandbox | M |
 
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 7 → 8 → 6 → C8 → C9 → 10 (a 7 veio antes da 6 em 06/12/2026; a 6 espera credenciais do sandbox). A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, L, C1, C3, C2, C4, C5, C6 e C7 = 142 dias, **≈ 75%** (06/12/2026). Faltam ≈ 47 dias de trabalho (cobrança 31, núcleo do CRM 16). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **8** (backoffice operações).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6 e C7 = 150 dias, **≈ 79%** (06/12/2026). Faltam ≈ 39 dias de trabalho (cobrança 23: a 6 e a 10; núcleo do CRM 16: C8 e C9). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **C8** (IA).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -548,6 +548,29 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Sem agendar troca para renovação automática (entra com o cartão, iteração 6).
   - Reembolso do arrependimento de 7 dias é manual (backoffice/suporte).
   - Upgrade antes da janela só para plano maior no mesmo ciclo; trocar ciclo no meio do período não existe.
+
+**Iteração 8, backoffice de operações (06/12/2026):** backend verde (`./mvnw verify`: 323 testes + gates, commit 1132034). O app não muda (o backoffice é só server-rendered).
+- Telas em `/bo`. Suporte lê (dados mascarados) e pode revelar; ajustar, reconsultar e reenfileirar só o PLATFORM_OWNER (rota fora do papel → 404):
+  - `/bo/companies`: busca por nome, e-mail exato do titular ou id; filtro por situação.
+  - Detalhe da empresa: assinatura, vagas, faturas, histórico e ajustes.
+  - `/bo/delinquency`: carência e suspensas pelo próximo corte, com a receita mensal em risco.
+  - `/bo/payments`: faturas de todas as empresas, com reconsulta no gateway.
+  - `/bo/webhooks`: inbox com replay.
+- E-mail do titular e CPF/CNPJ mascarados. Revelar exige MFA recente e motivo, e audita `organization.reveal` sem o dado.
+- Ajustes (regras puras em `SubscriptionLifecycle`):
+  - Trial: +14 d no total. Carência: +7 d por episódio.
+  - Suspender: 30 d somente leitura; pagar reativa.
+  - Reativar: volta ao período ou trial que ainda corre; senão, abre carência.
+  - Cortesia: 1 a 90 d. Estende o período pago ou abre período ativo no plano escolhido.
+  - Trocar plano sem cobrança: só com período pago e cabendo nas vagas.
+  - Cada ajuste: step-up de 5 min, motivo, `subscription_adjustment` (V16, append-only), evento `ADJUSTED_*` e auditoria antes/depois (ator `PLATFORM_USER`, com a empresa). E-mail aos admins da empresa (`billing.account.updated` ou `billing.suspended`).
+- Leituras entre empresas só por funções SECURITY DEFINER, sem nomes de pessoas. Portas `subscription.api.PlatformSubscriptions` e `billing.api.PaymentOperations`. O ArchUnit segue proibindo CRM e `organization.internal`.
+- **Correção:** a auditoria da plataforma (`/bo/audit`) vinha sempre vazia desde a iteração 2. Com FORCE RLS, o dono do schema não tinha política de leitura no `audit_log`. O teste antigo só conferia o status 200. A V16 cria a política e a tela passa a mostrar também as ações de operadores dentro das empresas.
+- Limitações conhecidas:
+  - A suspensão manual não é trava: se a empresa pagar, volta a ficar ativa.
+  - A cortesia não gera fatura (fica fora da receita).
+  - Busca por nome sem tratar acento. Inadimplência mostra até 200 empresas.
+  - Relatórios (MRR, churn, conversão) ficam na iteração 9.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
