@@ -20,6 +20,31 @@ BillingRepository billingRepository(Ref ref) =>
 Future<List<Invoice>> invoices(Ref ref) =>
     ref.watch(billingRepositoryProvider).invoices();
 
+/// Dados de faturamento da empresa (só admins).
+@riverpod
+Future<BillingProfile> billingProfile(Ref ref) =>
+    ref.watch(billingRepositoryProvider).profile();
+
+/// Grava os dados de faturamento e atualiza a leitura.
+@riverpod
+class BillingProfileSaver extends _$BillingProfileSaver {
+  @override
+  bool build() => false;
+
+  Future<BillingProfile> save(BillingProfileInput input) async {
+    state = true;
+    try {
+      final saved = await ref
+          .read(billingRepositoryProvider)
+          .saveProfile(input);
+      ref.invalidate(billingProfileProvider);
+      return saved;
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
 /// Intervalo do polling do Pix: 3 s no primeiro minuto, depois 10 s.
 Duration pixPollInterval(Duration elapsed) =>
     elapsed < const Duration(minutes: 1)

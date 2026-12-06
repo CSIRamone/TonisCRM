@@ -144,3 +144,62 @@ final class PlanOffersProvider
 }
 
 String _$planOffersHash() => r'47946e3e9ad87da2e9374b19070579c952a48824';
+
+/// Cancelar e retomar. O servidor decide (titular, step-up, estado); aqui só chama e relê.
+
+@ProviderFor(SubscriptionActions)
+final subscriptionActionsProvider = SubscriptionActionsProvider._();
+
+/// Cancelar e retomar. O servidor decide (titular, step-up, estado); aqui só chama e relê.
+final class SubscriptionActionsProvider
+    extends $NotifierProvider<SubscriptionActions, bool> {
+  /// Cancelar e retomar. O servidor decide (titular, step-up, estado); aqui só chama e relê.
+  SubscriptionActionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'subscriptionActionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$subscriptionActionsHash();
+
+  @$internal
+  @override
+  SubscriptionActions create() => SubscriptionActions();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$subscriptionActionsHash() =>
+    r'268a18195ad315e9249060ac8e79169c2bddca88';
+
+/// Cancelar e retomar. O servidor decide (titular, step-up, estado); aqui só chama e relê.
+
+abstract class _$SubscriptionActions extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}

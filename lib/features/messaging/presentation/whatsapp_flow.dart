@@ -6,7 +6,7 @@ import '../../../core/network/idempotency_key.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../app_update/application/url_opener.dart';
 import '../../customer/domain/customer_models.dart';
-import '../../customer/domain/documents.dart';
+import '../../../core/document/documents.dart';
 import '../../pipeline/application/pipeline_providers.dart';
 import '../application/messaging_providers.dart';
 import '../domain/messaging_models.dart';

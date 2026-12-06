@@ -11,7 +11,7 @@ import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
 import '../application/customer_providers.dart';
 import '../domain/customer_models.dart';
-import '../domain/documents.dart';
+import '../../../core/document/documents.dart';
 
 /// `/clientes/:id/editar`: carrega o cliente e abre o formulário.
 class CustomerEditPage extends ConsumerWidget {

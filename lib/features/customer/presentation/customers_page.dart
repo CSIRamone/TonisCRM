@@ -12,7 +12,7 @@ import '../../../core/session/session.dart';
 import '../../auth/presentation/step_up.dart';
 import '../../team/domain/team_view.dart';
 import '../application/customer_providers.dart';
-import '../domain/documents.dart';
+import '../../../core/document/documents.dart';
 
 /// `/clientes`: carteira. Vendedor vê só a sua; gerente e admin veem todas.
 class CustomersPage extends ConsumerStatefulWidget {

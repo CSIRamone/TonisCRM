@@ -14,7 +14,7 @@ import '../../messaging/application/messaging_providers.dart';
 import '../../messaging/presentation/whatsapp_flow.dart';
 import '../application/customer_providers.dart';
 import '../domain/customer_models.dart';
-import '../domain/documents.dart';
+import '../../../core/document/documents.dart';
 
 /// `/clientes/:id`: dados, contatos e ações (editar, arquivar, responsável, LGPD).
 class CustomerDetailPage extends ConsumerWidget {

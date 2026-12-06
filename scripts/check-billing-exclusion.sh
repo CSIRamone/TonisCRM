@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-MARKERS=('Pagar com Pix' 'Pague com Pix' 'Pagar no navegador' 'v1/catalog/plans' 'v1/billing/' 'Economize ')
+MARKERS=('Pagar com Pix' 'Pague com Pix' 'Pagar no navegador' 'v1/catalog/plans' 'v1/billing/' 'Economize '
+  'Fazer upgrade' 'Cancelar assinatura' 'v1/subscription/cancellation' 'Nome ou razão social')
 
 count() {
   local js="$1" total=0

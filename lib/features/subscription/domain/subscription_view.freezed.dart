@@ -170,10 +170,10 @@ return neutral(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  Seats seats)?  admin,TResult Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)?  neutral,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodStart,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  DateTime? canceledAt,  DateTime? purgeAfter, @MoneyJsonConverter()  Money? contractedPrice,  DateTime? contractedPriceEndsAt,  Seats seats)?  admin,TResult Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)?  neutral,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AdminSubscriptionView() when admin != null:
-return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.seats);case NeutralSubscriptionView() when neutral != null:
+return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodStart,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.canceledAt,_that.purgeAfter,_that.contractedPrice,_that.contractedPriceEndsAt,_that.seats);case NeutralSubscriptionView() when neutral != null:
 return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);case _:
   return orElse();
 
@@ -192,10 +192,10 @@ return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  Seats seats)  admin,required TResult Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)  neutral,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodStart,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  DateTime? canceledAt,  DateTime? purgeAfter, @MoneyJsonConverter()  Money? contractedPrice,  DateTime? contractedPriceEndsAt,  Seats seats)  admin,required TResult Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)  neutral,}) {final _that = this;
 switch (_that) {
 case AdminSubscriptionView():
-return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.seats);case NeutralSubscriptionView():
+return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodStart,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.canceledAt,_that.purgeAfter,_that.contractedPrice,_that.contractedPriceEndsAt,_that.seats);case NeutralSubscriptionView():
 return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -210,10 +210,10 @@ return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  Seats seats)?  admin,TResult? Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)?  neutral,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function(@JsonKey(unknownEnumValue: DisplayStatus.suspended)  DisplayStatus displayStatus, @JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  String planCode,  BillingCycle? cycle,  DateTime? trialEndsAt,  DateTime? currentPeriodStart,  DateTime? currentPeriodEnd,  DateTime? cutoffAt,  bool cancelAtPeriodEnd,  DateTime? canceledAt,  DateTime? purgeAfter, @MoneyJsonConverter()  Money? contractedPrice,  DateTime? contractedPriceEndsAt,  Seats seats)?  admin,TResult? Function(@JsonKey(unknownEnumValue: AccessMode.none)  AccessMode accessMode,  bool attentionRequired,  DateTime? cutoffAt)?  neutral,}) {final _that = this;
 switch (_that) {
 case AdminSubscriptionView() when admin != null:
-return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.seats);case NeutralSubscriptionView() when neutral != null:
+return admin(_that.displayStatus,_that.accessMode,_that.planCode,_that.cycle,_that.trialEndsAt,_that.currentPeriodStart,_that.currentPeriodEnd,_that.cutoffAt,_that.cancelAtPeriodEnd,_that.canceledAt,_that.purgeAfter,_that.contractedPrice,_that.contractedPriceEndsAt,_that.seats);case NeutralSubscriptionView() when neutral != null:
 return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);case _:
   return null;
 
@@ -226,7 +226,7 @@ return neutral(_that.accessMode,_that.attentionRequired,_that.cutoffAt);case _:
 @JsonSerializable()
 
 class AdminSubscriptionView implements SubscriptionView {
-  const AdminSubscriptionView({@JsonKey(unknownEnumValue: DisplayStatus.suspended) required this.displayStatus, @JsonKey(unknownEnumValue: AccessMode.none) required this.accessMode, required this.planCode, this.cycle, this.trialEndsAt, this.currentPeriodEnd, this.cutoffAt, this.cancelAtPeriodEnd = false, required this.seats, final  String? $type}): $type = $type ?? 'admin';
+  const AdminSubscriptionView({@JsonKey(unknownEnumValue: DisplayStatus.suspended) required this.displayStatus, @JsonKey(unknownEnumValue: AccessMode.none) required this.accessMode, required this.planCode, this.cycle, this.trialEndsAt, this.currentPeriodStart, this.currentPeriodEnd, this.cutoffAt, this.cancelAtPeriodEnd = false, this.canceledAt, this.purgeAfter, @MoneyJsonConverter() this.contractedPrice, this.contractedPriceEndsAt, required this.seats, final  String? $type}): $type = $type ?? 'admin';
   factory AdminSubscriptionView.fromJson(Map<String, dynamic> json) => _$AdminSubscriptionViewFromJson(json);
 
 @JsonKey(unknownEnumValue: DisplayStatus.suspended) final  DisplayStatus displayStatus;
@@ -234,9 +234,19 @@ class AdminSubscriptionView implements SubscriptionView {
  final  String planCode;
  final  BillingCycle? cycle;
  final  DateTime? trialEndsAt;
+/// No futuro quando a renovação já foi paga antes do vencimento.
+ final  DateTime? currentPeriodStart;
  final  DateTime? currentPeriodEnd;
 @override final  DateTime? cutoffAt;
+/// Cancelamento agendado para o fim do trial ou do período.
 @JsonKey() final  bool cancelAtPeriodEnd;
+ final  DateTime? canceledAt;
+/// Cancelada: os dados são apagados nesta data (reativar antes).
+ final  DateTime? purgeAfter;
+/// Preço da versão contratada (grandfathering). Só aparece em UI de cobrança.
+@MoneyJsonConverter() final  Money? contractedPrice;
+/// Até quando vale o preço contratado depois de um reajuste (12 meses).
+ final  DateTime? contractedPriceEndsAt;
  final  Seats seats;
 
 @JsonKey(name: 'view')
@@ -256,16 +266,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminSubscriptionView&&(identical(other.displayStatus, displayStatus) || other.displayStatus == displayStatus)&&(identical(other.accessMode, accessMode) || other.accessMode == accessMode)&&(identical(other.planCode, planCode) || other.planCode == planCode)&&(identical(other.cycle, cycle) || other.cycle == cycle)&&(identical(other.trialEndsAt, trialEndsAt) || other.trialEndsAt == trialEndsAt)&&(identical(other.currentPeriodEnd, currentPeriodEnd) || other.currentPeriodEnd == currentPeriodEnd)&&(identical(other.cutoffAt, cutoffAt) || other.cutoffAt == cutoffAt)&&(identical(other.cancelAtPeriodEnd, cancelAtPeriodEnd) || other.cancelAtPeriodEnd == cancelAtPeriodEnd)&&(identical(other.seats, seats) || other.seats == seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AdminSubscriptionView&&(identical(other.displayStatus, displayStatus) || other.displayStatus == displayStatus)&&(identical(other.accessMode, accessMode) || other.accessMode == accessMode)&&(identical(other.planCode, planCode) || other.planCode == planCode)&&(identical(other.cycle, cycle) || other.cycle == cycle)&&(identical(other.trialEndsAt, trialEndsAt) || other.trialEndsAt == trialEndsAt)&&(identical(other.currentPeriodStart, currentPeriodStart) || other.currentPeriodStart == currentPeriodStart)&&(identical(other.currentPeriodEnd, currentPeriodEnd) || other.currentPeriodEnd == currentPeriodEnd)&&(identical(other.cutoffAt, cutoffAt) || other.cutoffAt == cutoffAt)&&(identical(other.cancelAtPeriodEnd, cancelAtPeriodEnd) || other.cancelAtPeriodEnd == cancelAtPeriodEnd)&&(identical(other.canceledAt, canceledAt) || other.canceledAt == canceledAt)&&(identical(other.purgeAfter, purgeAfter) || other.purgeAfter == purgeAfter)&&(identical(other.contractedPrice, contractedPrice) || other.contractedPrice == contractedPrice)&&(identical(other.contractedPriceEndsAt, contractedPriceEndsAt) || other.contractedPriceEndsAt == contractedPriceEndsAt)&&(identical(other.seats, seats) || other.seats == seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,displayStatus,accessMode,planCode,cycle,trialEndsAt,currentPeriodEnd,cutoffAt,cancelAtPeriodEnd,seats);
+int get hashCode => Object.hash(runtimeType,displayStatus,accessMode,planCode,cycle,trialEndsAt,currentPeriodStart,currentPeriodEnd,cutoffAt,cancelAtPeriodEnd,canceledAt,purgeAfter,contractedPrice,contractedPriceEndsAt,seats);
 
 @override
 String toString() {
-  return 'SubscriptionView.admin(displayStatus: $displayStatus, accessMode: $accessMode, planCode: $planCode, cycle: $cycle, trialEndsAt: $trialEndsAt, currentPeriodEnd: $currentPeriodEnd, cutoffAt: $cutoffAt, cancelAtPeriodEnd: $cancelAtPeriodEnd, seats: $seats)';
+  return 'SubscriptionView.admin(displayStatus: $displayStatus, accessMode: $accessMode, planCode: $planCode, cycle: $cycle, trialEndsAt: $trialEndsAt, currentPeriodStart: $currentPeriodStart, currentPeriodEnd: $currentPeriodEnd, cutoffAt: $cutoffAt, cancelAtPeriodEnd: $cancelAtPeriodEnd, canceledAt: $canceledAt, purgeAfter: $purgeAfter, contractedPrice: $contractedPrice, contractedPriceEndsAt: $contractedPriceEndsAt, seats: $seats)';
 }
 
 
@@ -276,7 +286,7 @@ abstract mixin class $AdminSubscriptionViewCopyWith<$Res> implements $Subscripti
   factory $AdminSubscriptionViewCopyWith(AdminSubscriptionView value, $Res Function(AdminSubscriptionView) _then) = _$AdminSubscriptionViewCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: DisplayStatus.suspended) DisplayStatus displayStatus,@JsonKey(unknownEnumValue: AccessMode.none) AccessMode accessMode, String planCode, BillingCycle? cycle, DateTime? trialEndsAt, DateTime? currentPeriodEnd, DateTime? cutoffAt, bool cancelAtPeriodEnd, Seats seats
+@JsonKey(unknownEnumValue: DisplayStatus.suspended) DisplayStatus displayStatus,@JsonKey(unknownEnumValue: AccessMode.none) AccessMode accessMode, String planCode, BillingCycle? cycle, DateTime? trialEndsAt, DateTime? currentPeriodStart, DateTime? currentPeriodEnd, DateTime? cutoffAt, bool cancelAtPeriodEnd, DateTime? canceledAt, DateTime? purgeAfter,@MoneyJsonConverter() Money? contractedPrice, DateTime? contractedPriceEndsAt, Seats seats
 });
 
 
@@ -293,17 +303,22 @@ class _$AdminSubscriptionViewCopyWithImpl<$Res>
 
 /// Create a copy of SubscriptionView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? displayStatus = null,Object? accessMode = null,Object? planCode = null,Object? cycle = freezed,Object? trialEndsAt = freezed,Object? currentPeriodEnd = freezed,Object? cutoffAt = freezed,Object? cancelAtPeriodEnd = null,Object? seats = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? displayStatus = null,Object? accessMode = null,Object? planCode = null,Object? cycle = freezed,Object? trialEndsAt = freezed,Object? currentPeriodStart = freezed,Object? currentPeriodEnd = freezed,Object? cutoffAt = freezed,Object? cancelAtPeriodEnd = null,Object? canceledAt = freezed,Object? purgeAfter = freezed,Object? contractedPrice = freezed,Object? contractedPriceEndsAt = freezed,Object? seats = null,}) {
   return _then(AdminSubscriptionView(
 displayStatus: null == displayStatus ? _self.displayStatus : displayStatus // ignore: cast_nullable_to_non_nullable
 as DisplayStatus,accessMode: null == accessMode ? _self.accessMode : accessMode // ignore: cast_nullable_to_non_nullable
 as AccessMode,planCode: null == planCode ? _self.planCode : planCode // ignore: cast_nullable_to_non_nullable
 as String,cycle: freezed == cycle ? _self.cycle : cycle // ignore: cast_nullable_to_non_nullable
 as BillingCycle?,trialEndsAt: freezed == trialEndsAt ? _self.trialEndsAt : trialEndsAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,currentPeriodStart: freezed == currentPeriodStart ? _self.currentPeriodStart : currentPeriodStart // ignore: cast_nullable_to_non_nullable
 as DateTime?,currentPeriodEnd: freezed == currentPeriodEnd ? _self.currentPeriodEnd : currentPeriodEnd // ignore: cast_nullable_to_non_nullable
 as DateTime?,cutoffAt: freezed == cutoffAt ? _self.cutoffAt : cutoffAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,cancelAtPeriodEnd: null == cancelAtPeriodEnd ? _self.cancelAtPeriodEnd : cancelAtPeriodEnd // ignore: cast_nullable_to_non_nullable
-as bool,seats: null == seats ? _self.seats : seats // ignore: cast_nullable_to_non_nullable
+as bool,canceledAt: freezed == canceledAt ? _self.canceledAt : canceledAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,purgeAfter: freezed == purgeAfter ? _self.purgeAfter : purgeAfter // ignore: cast_nullable_to_non_nullable
+as DateTime?,contractedPrice: freezed == contractedPrice ? _self.contractedPrice : contractedPrice // ignore: cast_nullable_to_non_nullable
+as Money?,contractedPriceEndsAt: freezed == contractedPriceEndsAt ? _self.contractedPriceEndsAt : contractedPriceEndsAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,seats: null == seats ? _self.seats : seats // ignore: cast_nullable_to_non_nullable
 as Seats,
   ));
 }

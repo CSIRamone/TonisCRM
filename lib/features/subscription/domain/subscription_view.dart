@@ -1,6 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/design_system/status_badge.dart' as ds;
+import '../../../core/money/money.dart';
+import '../../../core/money/money_json.dart';
 import '../../team/domain/team_view.dart';
 import 'plan_offer.dart';
 
@@ -55,9 +57,24 @@ sealed class SubscriptionView with _$SubscriptionView {
     required String planCode,
     BillingCycle? cycle,
     DateTime? trialEndsAt,
+
+    /// No futuro quando a renovação já foi paga antes do vencimento.
+    DateTime? currentPeriodStart,
     DateTime? currentPeriodEnd,
     DateTime? cutoffAt,
+
+    /// Cancelamento agendado para o fim do trial ou do período.
     @Default(false) bool cancelAtPeriodEnd,
+    DateTime? canceledAt,
+
+    /// Cancelada: os dados são apagados nesta data (reativar antes).
+    DateTime? purgeAfter,
+
+    /// Preço da versão contratada (grandfathering). Só aparece em UI de cobrança.
+    @MoneyJsonConverter() Money? contractedPrice,
+
+    /// Até quando vale o preço contratado depois de um reajuste (12 meses).
+    DateTime? contractedPriceEndsAt,
     required Seats seats,
   }) = AdminSubscriptionView;
 

@@ -27,10 +27,21 @@ String problemMessage(Object error) => switch (error) {
     'seats-exceed-plan' =>
       'Há mais usuários e convites do que este plano permite. Escolha um plano maior ou libere vagas.',
     'renewal-too-early' => 'A renovação abre 7 dias antes do vencimento.',
-    'plan-change-unavailable' =>
-      'A troca de plano ou ciclo com o período em andamento ainda não está disponível.',
-    'subscription-canceled' =>
-      'A assinatura está cancelada. Fale com o suporte para reativar.',
+    'plan-change-unavailable' || 'plan-change-at-renewal' =>
+      'Plano menor ou troca de ciclo só na renovação, a partir de 7 dias antes do vencimento.',
+    'renewal-already-paid' =>
+      'A renovação já está paga. Trocas valem a partir do novo período.',
+    'quote-stale' =>
+      'A assinatura mudou depois da cotação. Escolha o plano de novo.',
+    'subscription-purged' =>
+      'A conta foi encerrada e os dados já foram apagados.',
+    'subscription-canceled' => 'A assinatura já está cancelada.',
+    'no-cancellation-scheduled' =>
+      'Não há cancelamento agendado para desfazer.',
+    'reason-invalid' => 'Escolha um motivo.',
+    'legal-name-invalid' =>
+      'Informe o nome ou a razão social (2 a 200 caracteres).',
+    'field-too-long' => 'Algum campo do endereço está longo demais.',
     'price-unavailable' => 'Este plano está sem preço no momento.',
     'plan-invalid' => 'Plano indisponível.',
     'method-unavailable' => 'Forma de pagamento indisponível.',

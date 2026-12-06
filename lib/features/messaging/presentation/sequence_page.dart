@@ -7,7 +7,7 @@ import '../../../core/presentation/async_states.dart';
 import '../../customer/application/customer_providers.dart';
 import '../../customer/data/customer_repository.dart';
 import '../../customer/domain/customer_models.dart';
-import '../../customer/domain/documents.dart';
+import '../../../core/document/documents.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../application/messaging_providers.dart';
 import '../domain/messaging_models.dart';

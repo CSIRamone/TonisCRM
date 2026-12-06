@@ -10,6 +10,7 @@ import 'package:tonis_crm/core/theme/concrete_theme.dart';
 import 'package:tonis_crm/features/commission/data/commission_repository.dart';
 import 'package:tonis_crm/features/commission/domain/commission_models.dart';
 import 'package:tonis_crm/features/subscription/data/subscription_repository.dart';
+import 'package:tonis_crm/features/subscription/domain/plan_change.dart';
 import 'package:tonis_crm/features/subscription/domain/plan_offer.dart';
 import 'package:tonis_crm/features/subscription/domain/subscription_view.dart';
 import 'package:tonis_crm/features/team/data/team_repository.dart';
@@ -38,6 +39,29 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   Future<List<PlanOffer>> plans() async {
     planCalls++;
     return offers;
+  }
+
+  /// Chamadas de escrita (`cancel REASON`, `resume`).
+  final List<String> calls = [];
+
+  /// Erros lançados pelas próximas escritas, em ordem (ex. step-up).
+  final List<Object> failNext = [];
+
+  @override
+  Future<SubscriptionView> cancel(CancelReason reason) async {
+    if (failNext.isNotEmpty) throw failNext.removeAt(0);
+    calls.add('cancel ${reason.wire}');
+    final current = view as AdminSubscriptionView;
+    view = current.copyWith(cancelAtPeriodEnd: true);
+    return view;
+  }
+
+  @override
+  Future<SubscriptionView> resume() async {
+    if (failNext.isNotEmpty) throw failNext.removeAt(0);
+    calls.add('resume');
+    view = (view as AdminSubscriptionView).copyWith(cancelAtPeriodEnd: false);
+    return view;
   }
 }
 

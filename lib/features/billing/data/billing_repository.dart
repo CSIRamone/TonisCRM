@@ -50,6 +50,16 @@ class BillingRepository {
     ),
   );
 
+  /// `GET /v1/billing/profile`: dados de faturamento (`version` 0 = ainda vazio).
+  Future<BillingProfile> profile() async =>
+      BillingProfile.fromJson(await _api.getJson('/v1/billing/profile'));
+
+  /// `PUT /v1/billing/profile` (step-up). [version] é a versão lida; outra dá 409.
+  Future<BillingProfile> saveProfile(BillingProfileInput input) async =>
+      BillingProfile.fromJson(
+        (await _api.send('PUT', '/v1/billing/profile', body: input.toJson()))!,
+      );
+
   /// PDF do recibo (baixado com o token no cabeçalho; nunca token na URL).
   Future<Uint8List> receipt(String invoiceId) => _api.getBytes(
     '/v1/billing/invoices/${Uri.encodeComponent(invoiceId)}/receipt',

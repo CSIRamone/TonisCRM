@@ -13,6 +13,7 @@ import '../application/subscription_providers.dart';
 import '../domain/plan_offer.dart';
 import '../domain/subscription_view.dart';
 import '../../billing/presentation/invoices_section.dart';
+import 'cancellation_section.dart';
 import 'plans_section.dart';
 
 /// `/cobranca`: estado da assinatura. Admin vê tudo; os demais, só se há pendência.
@@ -86,12 +87,21 @@ class SubscriptionPage extends ConsumerWidget {
       // é `const`, então este ramo e o PlansSection somem da build sem a flag.
       if (kBillingUiCompiled) ...[
         const SizedBox(height: ConcreteSpacing.lg),
-        PlansSection(
-          currentPlanCode: view.planCode,
-          seatsUsed: view.seats.used,
+        PlansSection(view: view, now: now),
+        const SizedBox(height: ConcreteSpacing.lg),
+        _PortalOnly(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: () => context.push('/cobranca/dados'),
+              child: const Text('Dados de faturamento'),
+            ),
+          ),
         ),
         const SizedBox(height: ConcreteSpacing.lg),
         const _PortalOnly(child: InvoicesSection()),
+        const SizedBox(height: ConcreteSpacing.lg),
+        CancellationSection(view: view),
       ],
     ];
   }
@@ -149,6 +159,10 @@ class _AdminStatusBlock extends StatelessWidget {
     final cutoff = view.cutoffAt;
     final periodEnd = view.currentPeriodEnd;
     return switch (view.displayStatus) {
+      DisplayStatus.trialing when view.cancelAtPeriodEnd => [
+        if (view.trialEndsAt != null)
+          'Cancelamento agendado: o acesso termina em ${date(view.trialEndsAt!)}.',
+      ],
       DisplayStatus.trialing => [
         if (view.trialEndsAt != null)
           'O teste termina ${inDays(view.trialEndsAt!)}, em ${date(view.trialEndsAt!)}.',
@@ -175,6 +189,7 @@ class _AdminStatusBlock extends StatelessWidget {
         'Assinatura cancelada.',
         if (cutoff != null)
           'Os dados ficam guardados até ${date(cutoff)} e depois são apagados.',
+        if (kBillingUiCompiled) 'Para reativar, escolha um plano abaixo.',
       ],
     };
   }

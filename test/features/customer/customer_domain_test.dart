@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tonis_crm/features/customer/application/customer_providers.dart';
 import 'package:tonis_crm/features/customer/domain/customer_models.dart';
-import 'package:tonis_crm/features/customer/domain/documents.dart';
+import 'package:tonis_crm/core/document/documents.dart';
 
 void main() {
   test('CPF e CNPJ (espelho do servidor), inclusive o alfanumérico', () {

@@ -11,6 +11,7 @@ import '../../features/messaging/presentation/sequence_page.dart';
 import '../../features/messaging/presentation/templates_page.dart';
 import '../../features/auth/presentation/password_setup_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
+import '../../features/billing/presentation/billing_profile_page.dart';
 import '../../features/billing/presentation/pix_checkout_page.dart';
 import '../../features/commission/presentation/commissions_page.dart';
 import '../../features/commission/presentation/settings_page.dart';
@@ -71,6 +72,10 @@ GoRouter appRouter(Ref ref) {
         path: '/cobranca',
         builder: (context, state) => const SubscriptionPage(),
         routes: [
+          GoRoute(
+            path: 'dados',
+            builder: (context, state) => const BillingProfilePage(),
+          ),
           GoRoute(
             path: 'pix/:invoiceId',
             builder: (context, state) =>

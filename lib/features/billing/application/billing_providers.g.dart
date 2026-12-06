@@ -100,6 +100,109 @@ final class InvoicesProvider
 
 String _$invoicesHash() => r'813feb33ec60c4d280117ebe8303203848adcae2';
 
+/// Dados de faturamento da empresa (só admins).
+
+@ProviderFor(billingProfile)
+final billingProfileProvider = BillingProfileProvider._();
+
+/// Dados de faturamento da empresa (só admins).
+
+final class BillingProfileProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<BillingProfile>,
+          BillingProfile,
+          FutureOr<BillingProfile>
+        >
+    with $FutureModifier<BillingProfile>, $FutureProvider<BillingProfile> {
+  /// Dados de faturamento da empresa (só admins).
+  BillingProfileProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'billingProfileProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$billingProfileHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<BillingProfile> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<BillingProfile> create(Ref ref) {
+    return billingProfile(ref);
+  }
+}
+
+String _$billingProfileHash() => r'6c8f0901e0924b6bbac2ad0d94f49ef5ef2ed9de';
+
+/// Grava os dados de faturamento e atualiza a leitura.
+
+@ProviderFor(BillingProfileSaver)
+final billingProfileSaverProvider = BillingProfileSaverProvider._();
+
+/// Grava os dados de faturamento e atualiza a leitura.
+final class BillingProfileSaverProvider
+    extends $NotifierProvider<BillingProfileSaver, bool> {
+  /// Grava os dados de faturamento e atualiza a leitura.
+  BillingProfileSaverProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'billingProfileSaverProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$billingProfileSaverHash();
+
+  @$internal
+  @override
+  BillingProfileSaver create() => BillingProfileSaver();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$billingProfileSaverHash() =>
+    r'113210941c97f828915eb0fd6a70560e65def31d';
+
+/// Grava os dados de faturamento e atualiza a leitura.
+
+abstract class _$BillingProfileSaver extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
 /// Acompanha uma fatura até ela sair dos estados abertos.
 ///
 /// O servidor reconsulta o Mercado Pago no máximo a cada 15 s, então o polling é barato.

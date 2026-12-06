@@ -147,9 +147,15 @@ void main() {
       );
       await pumpPage(
         tester,
-        const Scaffold(
+        Scaffold(
           body: SingleChildScrollView(
-            child: PlansSection(currentPlanCode: 'USERS_5', seatsUsed: 4),
+            child: PlansSection(
+              view: (trial as AdminSubscriptionView).copyWith(
+                planCode: 'USERS_5',
+                seats: const Seats(used: 4, limit: 5),
+              ),
+              now: _now,
+            ),
           ),
         ),
         overrides: [

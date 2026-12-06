@@ -24,6 +24,9 @@ AdminSubscriptionView _$AdminSubscriptionViewFromJson(
   trialEndsAt: json['trialEndsAt'] == null
       ? null
       : DateTime.parse(json['trialEndsAt'] as String),
+  currentPeriodStart: json['currentPeriodStart'] == null
+      ? null
+      : DateTime.parse(json['currentPeriodStart'] as String),
   currentPeriodEnd: json['currentPeriodEnd'] == null
       ? null
       : DateTime.parse(json['currentPeriodEnd'] as String),
@@ -31,6 +34,19 @@ AdminSubscriptionView _$AdminSubscriptionViewFromJson(
       ? null
       : DateTime.parse(json['cutoffAt'] as String),
   cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
+  canceledAt: json['canceledAt'] == null
+      ? null
+      : DateTime.parse(json['canceledAt'] as String),
+  purgeAfter: json['purgeAfter'] == null
+      ? null
+      : DateTime.parse(json['purgeAfter'] as String),
+  contractedPrice: _$JsonConverterFromJson<Map<String, dynamic>, Money>(
+    json['contractedPrice'],
+    const MoneyJsonConverter().fromJson,
+  ),
+  contractedPriceEndsAt: json['contractedPriceEndsAt'] == null
+      ? null
+      : DateTime.parse(json['contractedPriceEndsAt'] as String),
   seats: Seats.fromJson(json['seats'] as Map<String, dynamic>),
   $type: json['view'] as String?,
 );
@@ -43,9 +59,17 @@ Map<String, dynamic> _$AdminSubscriptionViewToJson(
   'planCode': instance.planCode,
   'cycle': _$BillingCycleEnumMap[instance.cycle],
   'trialEndsAt': instance.trialEndsAt?.toIso8601String(),
+  'currentPeriodStart': instance.currentPeriodStart?.toIso8601String(),
   'currentPeriodEnd': instance.currentPeriodEnd?.toIso8601String(),
   'cutoffAt': instance.cutoffAt?.toIso8601String(),
   'cancelAtPeriodEnd': instance.cancelAtPeriodEnd,
+  'canceledAt': instance.canceledAt?.toIso8601String(),
+  'purgeAfter': instance.purgeAfter?.toIso8601String(),
+  'contractedPrice': _$JsonConverterToJson<Map<String, dynamic>, Money>(
+    instance.contractedPrice,
+    const MoneyJsonConverter().toJson,
+  ),
+  'contractedPriceEndsAt': instance.contractedPriceEndsAt?.toIso8601String(),
   'seats': instance.seats,
   'view': instance.$type,
 };
@@ -69,6 +93,16 @@ const _$BillingCycleEnumMap = {
   BillingCycle.monthly: 'MONTHLY',
   BillingCycle.annual: 'ANNUAL',
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(
+  Object? json,
+  Value? Function(Json json) fromJson,
+) => json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(
+  Value? value,
+  Json? Function(Value value) toJson,
+) => value == null ? null : toJson(value);
 
 NeutralSubscriptionView _$NeutralSubscriptionViewFromJson(
   Map<String, dynamic> json,

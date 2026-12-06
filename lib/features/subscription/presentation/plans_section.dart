@@ -12,28 +12,30 @@ import '../../../core/presentation/async_states.dart';
 import '../../billing/application/billing_providers.dart';
 import '../../billing/domain/billing_models.dart';
 import '../application/subscription_providers.dart';
+import '../../../core/time/business_date.dart';
+import '../domain/plan_change.dart';
 import '../domain/plan_offer.dart';
+import '../domain/subscription_view.dart';
 
 /// Planos, preços e pagamento. Só usado dentro de `if (kBillingUiCompiled)`.
 ///
 /// Portal web: Pix (cotação no servidor, confirmação e QR). Android (`checkoutLink`):
 /// abre o portal no navegador do sistema. Os valores vêm do servidor; o app nunca envia valor.
+///
+/// Cada plano mostra o que pagá-lo faria agora ([planAction]): renovar, upgrade pro-rata,
+/// trocar na renovação ou reativar; o servidor confere tudo de novo na cotação.
 class PlansSection extends ConsumerStatefulWidget {
-  const PlansSection({
-    super.key,
-    required this.currentPlanCode,
-    required this.seatsUsed,
-  });
+  const PlansSection({super.key, required this.view, required this.now});
 
-  final String currentPlanCode;
-  final int seatsUsed;
+  final AdminSubscriptionView view;
+  final DateTime now;
 
   @override
   ConsumerState<PlansSection> createState() => _PlansSectionState();
 }
 
 class _PlansSectionState extends ConsumerState<PlansSection> {
-  BillingCycle _cycle = BillingCycle.monthly;
+  late BillingCycle _cycle = widget.view.cycle ?? BillingCycle.monthly;
 
   Future<void> _payWithPix(PlanOffer plan) async {
     final checkout = ref.read(pixCheckoutProvider.notifier);
@@ -77,6 +79,22 @@ class _PlansSectionState extends ConsumerState<PlansSection> {
     }
   }
 
+  static int? _seatLimitOf(List<PlanOffer> plans, String code) {
+    for (final p in plans) {
+      if (p.code == code) return p.seatLimit;
+    }
+    return null;
+  }
+
+  /// Grandfathering: até quando vale o preço contratado depois de um reajuste.
+  String? _contractedPriceNote() {
+    final ends = widget.view.contractedPriceEndsAt;
+    if (ends == null) return null;
+    final price = widget.view.contractedPrice;
+    return 'O preço contratado${price == null ? '' : ' (${price.format()})'} '
+        'vale até ${formatBusinessDate(ends)}. Renovações depois disso usam o preço vigente.';
+  }
+
   @override
   Widget build(BuildContext context) {
     // Defesa extra além da compilação: a flag do servidor também precisa permitir.
@@ -100,6 +118,10 @@ class _PlansSectionState extends ConsumerState<PlansSection> {
           onSelectionChanged: (s) => setState(() => _cycle = s.first),
         ),
         const SizedBox(height: ConcreteSpacing.md),
+        if (_contractedPriceNote() case final note?) ...[
+          Text(note, style: text.bodyMedium),
+          const SizedBox(height: ConcreteSpacing.md),
+        ],
         switch (ref.watch(planOffersProvider)) {
           AsyncData(value: final plans) => Column(
             children: [
@@ -107,8 +129,15 @@ class _PlansSectionState extends ConsumerState<PlansSection> {
                 _PlanTile(
                   plan: plan,
                   cycle: _cycle,
-                  current: plan.code == widget.currentPlanCode,
-                  seatsUsed: widget.seatsUsed,
+                  current: plan.code == widget.view.planCode,
+                  seatsUsed: widget.view.seats.used,
+                  action: planAction(
+                    view: widget.view,
+                    plan: plan,
+                    cycle: _cycle,
+                    now: widget.now,
+                    currentSeatLimit: _seatLimitOf(plans, widget.view.planCode),
+                  ),
                   onPay: surface == BillingSurface.portal && !busy
                       ? () => _payWithPix(plan)
                       : null,
@@ -147,6 +176,7 @@ class _PlanTile extends StatelessWidget {
     required this.cycle,
     required this.current,
     required this.seatsUsed,
+    required this.action,
     this.onPay,
   });
 
@@ -154,6 +184,7 @@ class _PlanTile extends StatelessWidget {
   final BillingCycle cycle;
   final bool current;
   final int seatsUsed;
+  final PlanAction action;
 
   /// Gera o Pix deste plano (só no portal). `null` esconde/desabilita o botão.
   final VoidCallback? onPay;
@@ -163,7 +194,8 @@ class _PlanTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final price = plan.priceFor(cycle);
     final savings = cycle == BillingCycle.annual ? plan.annualSavings : null;
-    final fits = plan.seatLimit >= seatsUsed;
+    final fits = action != PlanAction.doesNotFit;
+    final hint = action.hint;
     return ConcreteBlock(
       marked: current,
       child: Row(
@@ -188,11 +220,13 @@ class _PlanTile extends StatelessWidget {
                     'Economize ${savings.format()} no ano',
                     style: text.bodySmall,
                   ),
-                if (price != null && fits && onPay != null) ...[
+                if (hint != null && onPay != null)
+                  Text(hint, style: text.bodySmall),
+                if (price != null && action.payable && onPay != null) ...[
                   const SizedBox(height: ConcreteSpacing.sm),
                   OutlinedButton(
                     onPressed: onPay,
-                    child: const Text('Pagar com Pix'),
+                    child: Text(action.buttonLabel),
                   ),
                 ],
               ],
@@ -224,7 +258,11 @@ class _ConfirmPixDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return AlertDialog(
-      title: const Text('Confirmar pagamento'),
+      title: Text(
+        quote.kind == ChargeKind.upgrade
+            ? 'Confirmar upgrade'
+            : 'Confirmar pagamento',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,6 +274,15 @@ class _ConfirmPixDialog extends StatelessWidget {
           ),
           const SizedBox(height: ConcreteSpacing.sm),
           MoneyText(quote.amount, style: text.headlineSmall),
+          if (quote.proration case final p?) ...[
+            const SizedBox(height: ConcreteSpacing.sm),
+            Text(
+              'Diferença proporcional a ${p.remainingDays} de ${p.periodDays} dias, '
+              'até ${formatBusinessDate(p.periodEnd)}. As vagas novas valem assim que o '
+              'pagamento for confirmado; o vencimento não muda.',
+              style: text.bodyMedium,
+            ),
+          ],
           const SizedBox(height: ConcreteSpacing.sm),
           Text(
             'O Pix vale por 30 minutos. A assinatura é liberada quando o Mercado Pago confirmar o pagamento.',

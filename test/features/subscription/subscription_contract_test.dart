@@ -117,4 +117,30 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('visão admin da iteração 7: cancelamento e preço contratado', () async {
+    final view = await _repo({
+      'view': 'admin',
+      'status': 'ACTIVE',
+      'displayStatus': 'ACTIVE',
+      'accessMode': 'FULL',
+      'planCode': 'USERS_5',
+      'cycle': 'MONTHLY',
+      'trialEndsAt': null,
+      'currentPeriodStart': '2026-11-20T13:00:00Z',
+      'currentPeriodEnd': '2026-12-20T13:00:00Z',
+      'cutoffAt': '2026-12-20T13:00:00Z',
+      'cancelAtPeriodEnd': true,
+      'canceledAt': null,
+      'purgeAfter': null,
+      'contractedPrice': {'amountCents': 24950, 'currency': 'BRL'},
+      'contractedPriceEndsAt': '2027-06-01T03:00:00Z',
+      'seats': {'used': 4, 'limit': 5},
+    }).current();
+    final admin = view as AdminSubscriptionView;
+    expect(admin.cancelAtPeriodEnd, isTrue);
+    expect(admin.currentPeriodStart, DateTime.utc(2026, 11, 20, 13));
+    expect(admin.contractedPrice, const Money.cents(24950));
+    expect(admin.contractedPriceEndsAt, DateTime.utc(2027, 6, 1, 3));
+  });
 }
