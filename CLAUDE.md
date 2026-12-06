@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2) e pauta (C4) concluídas; ~53% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4) e WhatsApp (C5) concluídas; ~54% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -174,7 +174,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda. **Concluída** | M |
 | C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente. **Concluída** | G |
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional. **Concluída** (lembrete só por e-mail; push no lançamento) | M |
-| C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP) | P |
+| C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP). **Concluída** | P |
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso | G |
 | C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor | M |
 | C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2 e C4 = 101 dias, **≈ 53%** (06/12/2026). Faltam ≈ 88 dias de trabalho (cobrança 47, núcleo do CRM 41).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4 e C5 = 103 dias, **≈ 54%** (06/12/2026). Faltam ≈ 86 dias de trabalho (cobrança 47, núcleo do CRM 39).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -483,6 +483,16 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Sem push (precisa de FCM/APNs; fica para o lançamento): lembrete só por e-mail, e o e-mail não traz título nem cliente.
   - Sem editar "toda a série"; sem convidar outra pessoa; fuso único para todas as empresas.
   - No app: gerente/admin ainda não filtram a pauta por pessoa nem agendam para outro (só pela API); sem visão de semana/mês; check-in não mostra mapa.
+
+**Iteração C5, WhatsApp por link (06/12/2026):** backend verde (`./mvnw verify`: 275 testes + gates, commit ea95a73); app verde (205 testes, análise, gates, check de exclusão, commit e665c8e).
+- Backend (módulo `messaging`, V11 com RLS em `message_template` e `contact_log`, sem DELETE para a app):
+  - Modelos da empresa: todos leem; gerente/admin criam, alteram (versão) e arquivam (até 50 ativos, nome único entre os ativos). Auditoria só com nomes de campos.
+  - Registro de contato (`POST /v1/contact-log`, idempotente): só cliente, oportunidade, modelo, quem e quando. **Texto e telefone não vão para o servidor.** Vendedor só na própria carteira. Com oportunidade, vira anotação "Mensagem por WhatsApp" no histórico dela. `contact_log` só cresce; cliente anonimizado não recebe novos registros.
+- App: `/mensagens` (modelos; marcadores `{cliente}`, `{contato}`, `{vendedor}`, `{empresa}` preenchidos no aparelho), botão "WhatsApp" no cliente (escolhe o número se houver mais de um) e na oportunidade; abre `wa.me` no WhatsApp do próprio usuário e pergunta "Você enviou?" (1 toque registra; repetir após erro usa a mesma chave). `/mensagens/sequencia`: um modelo para a carteira ou uma etiqueta (até 200), um cliente por vez, com "Sim, enviei" / "Não, próximo" / "Pular"; sem telefone fica de fora. Seção "Mensagens por WhatsApp" no detalhe do cliente.
+- Limitações conhecidas:
+  - Sem API oficial nem confirmação de entrega: vale o que o vendedor marca.
+  - Sem opt-out do cliente por canal; a exportação LGPD do cliente ainda não inclui os registros de contato.
+  - No modo sequência, a mensagem é a do modelo (sem editar por cliente) e `{contato}` vira o nome do cliente; o "Você enviou?" é por toque, sem detectar a volta do WhatsApp.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
