@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L) e clientes (C1) concluídas; ~37% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L), clientes (C1) e vendas (C3) concluídas; ~45% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -172,7 +172,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | L | Login: e-mail + senha + TOTP obrigatório, JWT ES256 com `kid`, refresh opaco rotativo com detecção de reuso, cadastro da empresa, primeiro acesso por convite, step-up no app. **Concluída** | M |
 | C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar). **Concluída** | M |
 | C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda | M |
-| C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente | G |
+| C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente. **Concluída** | G |
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional | M |
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP) | P |
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso | G |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L e C1 = 70 dias, **≈ 37%** (05/12/2026). Faltam ≈ 119 dias de trabalho (cobrança 47, núcleo do CRM 72).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1 e C3 = 85 dias, **≈ 45%** (05/12/2026). Faltam ≈ 104 dias de trabalho (cobrança 47, núcleo do CRM 57).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -439,6 +439,22 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Planilha em Windows-1252 com aspas tipográficas ou € é lida como Latin-1 e pode falhar na validação.
   - Sem endereço por CEP (consulta automática) e sem duplicidade por nome/telefone; sem offline (C6).
   - Regras de comissão por cliente ainda só pela API (falta a tela).
+
+**Iteração C3, vendas (05/12/2026):** backend verde (`./mvnw verify`: 251 testes + gates, commit 0b413f1); app verde (181 testes, análise, gates, check de exclusão, commit 9043317).
+- Backend (módulo `sales`, V8 com RLS em `product`, `sale`, `sale_item`, `sale_counter`, sem DELETE para a app):
+  - Catálogo: todos consultam; só admin cadastra, edita, arquiva. SKU único por empresa, unidade, preço em centavos, imposto em bps. Troca de preço auditada (antes/depois).
+  - Venda: o cliente manda ids, quantidade (até 3 casas), desconto em bps e frete; preço, impostos e totais calculados no servidor (`SaleCalculator`, HALF_UP). Número sequencial por empresa.
+  - Vendedor vende só para a própria carteira, em nome próprio, com desconto até `tonis.sales.seller-max-discount-bps` (10%); vê só as próprias vendas.
+  - Fechar grava a comissão (`CommissionRecorder`) na mesma transação e congela a venda (trigger). Acima de `tonis.sales.step-up-threshold-cents` (R$ 50.000) exige MFA recente (`shared.stepup.RecentMfaGuard`). Fechar de novo é idempotente.
+  - Cancelar exige motivo; venda fechada só gerente/admin com step-up, e a comissão pendente vira `CANCELED` (estornada). Comissão aprovada bloqueia (409 `commission-already-approved`). Motivo e observações fora da auditoria.
+- App: `/vendas` (filtro por situação), `/vendas/nova`, `/vendas/:id` (fechar com `withStepUp`, cancelar com motivo), `/vendas/:id/editar`, `/produtos` (edição só admin). Comissão ganha o filtro "Estornadas".
+- Limitações conhecidas:
+  - `commission_entry.sale_id` ainda sem FK (lançamentos antigos de teste).
+  - O preço é copiado quando o rascunho é salvo; fechar usa o que está salvo (salvar de novo pega o preço atual).
+  - Comissão aprovada impede cancelar a venda: precisa de ajuste manual (fluxo de estorno de aprovada fica para depois).
+  - Limite de desconto e valor do step-up são configuração do servidor, não por empresa.
+  - O frete é digitado pelo vendedor (valor negociado). Sem devolução parcial: cancelar é total.
+  - O app não escolhe o vendedor (o servidor usa o responsável pelo cliente) e só mostra os totais depois de salvar o rascunho.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
