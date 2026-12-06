@@ -15,6 +15,8 @@ import '../../features/billing/presentation/pix_checkout_page.dart';
 import '../../features/commission/presentation/commissions_page.dart';
 import '../../features/commission/presentation/settings_page.dart';
 import '../../features/customer/presentation/customer_detail_page.dart';
+import '../../features/dashboard/presentation/dashboard_page.dart';
+import '../../features/dashboard/presentation/goals_page.dart';
 import '../../features/customer/presentation/customer_form_page.dart';
 import '../../features/customer/presentation/customers_page.dart';
 import '../../features/customer/presentation/import_customers_page.dart';
@@ -101,6 +103,16 @@ GoRouter appRouter(Ref ref) {
                     CustomerEditPage(customerId: state.pathParameters['id']!),
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/painel',
+        builder: (context, state) => const DashboardPage(),
+        routes: [
+          GoRoute(
+            path: 'metas',
+            builder: (context, state) => const GoalsPage(),
           ),
         ],
       ),

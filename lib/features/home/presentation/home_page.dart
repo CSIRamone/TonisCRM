@@ -58,6 +58,11 @@ class HomePage extends ConsumerWidget {
             ),
             const SizedBox(height: ConcreteSpacing.md),
           ],
+          entry(
+            'Painel',
+            'Vendas, funil, comissão, metas e ranking',
+            '/painel',
+          ),
           entry('Clientes', 'Carteira, busca e importação', '/clientes'),
           entry('Pauta', 'Visitas, ligações e tarefas do dia', '/pauta'),
           entry(

@@ -129,6 +129,12 @@ String problemMessage(Object error) => switch (error) {
     'discount-over-limit' =>
       'Desconto acima do seu limite. Peça a um gerente para aplicar.',
     'freight-invalid' => 'Frete inválido.',
+    'goals-disabled' =>
+      'Metas desligadas. Um admin pode ligar em Configurações.',
+    'month-invalid' => 'Mês inválido.',
+    'month-closed' => 'Metas de meses passados não mudam.',
+    'target-invalid' => 'Meta inválida (maior que zero).',
+    'member-invalid' => 'Escolha um membro ativo da equipe.',
     'offline-expired' =>
       'Dados offline expiraram (72 h sem sincronizar). Conecte-se para atualizar.',
     'pending-sync' =>
