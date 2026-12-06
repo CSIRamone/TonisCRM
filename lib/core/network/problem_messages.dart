@@ -129,6 +129,22 @@ String problemMessage(Object error) => switch (error) {
     'discount-over-limit' =>
       'Desconto acima do seu limite. Peça a um gerente para aplicar.',
     'freight-invalid' => 'Frete inválido.',
+    'agenda-item-not-found' => 'Compromisso não encontrado.',
+    'agenda-not-open' => 'Este compromisso não está em aberto.',
+    'agenda-canceled' => 'Este compromisso foi cancelado.',
+    'agenda-checked-in' =>
+      'Já tem check-in: a data e o tipo não podem mais mudar.',
+    'checkin-not-allowed' =>
+      'Check-in só em visitas, por quem é o responsável.',
+    'already-checked-in' => 'O check-in desta visita já foi feito.',
+    'checkin-out-of-window' => 'Check-in só perto do horário da visita.',
+    'location-invalid' => 'Localização inválida. Tente de novo.',
+    'duration-invalid' => 'Duração inválida.',
+    'reminder-invalid' => 'Lembrete inválido.',
+    'recurrence-invalid' => 'Repetição inválida (2 a 52 vezes).',
+    'opportunity-invalid' => 'Oportunidade inválida ou fechada.',
+    'outcome-invalid' => 'Resultado muito longo (até 2000 caracteres).',
+    'range-invalid' => 'Período inválido.',
     'commission-already-approved' =>
       'A comissão desta venda já foi aprovada. Fale com o administrador.',
     _ => 'Não foi possível concluir. Tente de novo.',

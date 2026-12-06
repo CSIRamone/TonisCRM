@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
+import '../../agenda/domain/agenda_models.dart';
 import '../application/pipeline_providers.dart';
 import '../domain/pipeline_models.dart';
 
@@ -164,6 +165,22 @@ class _DetailState extends ConsumerState<_Detail> {
                       'Oportunidade reaberta.',
                     ),
               child: const Text('Reabrir'),
+            ),
+          if (open)
+            TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => context.push(
+                      '/pauta/nova',
+                      extra: AgendaPrefill(
+                        customerId: o.customerId,
+                        customerName: o.customerName,
+                        opportunityId: o.opportunityId,
+                        title: o.title,
+                      ),
+                    ),
+              icon: const Icon(Icons.event),
+              label: const Text('Agendar compromisso'),
             ),
           const SizedBox(height: ConcreteSpacing.lg),
           Text('Registrar atividade', style: text.titleMedium),

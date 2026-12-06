@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/agenda/domain/agenda_models.dart';
+import '../../features/agenda/presentation/agenda_detail_page.dart';
+import '../../features/agenda/presentation/agenda_form_page.dart';
+import '../../features/agenda/presentation/agenda_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/password_setup_page.dart';
 import '../../features/auth/presentation/signup_page.dart';
@@ -92,6 +96,33 @@ GoRouter appRouter(Ref ref) {
                 path: 'editar',
                 builder: (context, state) =>
                     CustomerEditPage(customerId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/pauta',
+        builder: (context, state) => const AgendaPage(),
+        routes: [
+          // Rotas fixas antes de `:id`. `extra` só traz dia/pré-preenchimento (nunca privilégio).
+          GoRoute(
+            path: 'nova',
+            builder: (context, state) => switch (state.extra) {
+              final AgendaPrefill p => AgendaFormPage(prefill: p),
+              final DateTime d => AgendaFormPage(day: d),
+              _ => const AgendaFormPage(),
+            },
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) =>
+                AgendaDetailPage(itemId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'editar',
+                builder: (context, state) =>
+                    AgendaEditPage(itemId: state.pathParameters['id']!),
               ),
             ],
           ),
