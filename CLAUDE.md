@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3) e funil (C2) concluídas; ~49% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2) e pauta (C4) concluídas; ~53% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -173,7 +173,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar). **Concluída** | M |
 | C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda. **Concluída** | M |
 | C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente. **Concluída** | G |
-| C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional | M |
+| C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional. **Concluída** (lembrete só por e-mail; push no lançamento) | M |
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP) | P |
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso | G |
 | C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor | M |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3 e C2 = 93 dias, **≈ 49%** (05/12/2026). Faltam ≈ 96 dias de trabalho (cobrança 47, núcleo do CRM 49).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2 e C4 = 101 dias, **≈ 53%** (06/12/2026). Faltam ≈ 88 dias de trabalho (cobrança 47, núcleo do CRM 41).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -470,6 +470,19 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - No app, trocar o responsável ainda não tem tela (só pela API, gerente/admin); vendedor não filtra por outro responsável no quadro.
   - A exportação LGPD do cliente não inclui as oportunidades; observações de venda fechada não são apagadas na anonimização.
   - Sem lembrete de atividade futura (fica para a pauta, C4).
+
+**Iteração C4, pauta (06/12/2026):** backend verde (`./mvnw verify`: 269 testes + gates, commit 82ed3bf); app verde (198 testes, análise, gates, check de exclusão, commit 32d157d).
+- Backend (módulo `agenda`, V10 com RLS em `agenda_series` e `agenda_item`, sem DELETE para a app):
+  - Compromissos (visita, ligação, reunião, tarefa) com cliente e/ou oportunidade opcionais; vendedor só para si e na própria carteira; gerente/admin veem todos e agendam para outros. Ligado a oportunidade, herda o cliente dela.
+  - Período até 62 dias e atrasados (90 dias). Recorrência diária/semanal/mensal (2 a 52 vezes) materializada de uma vez no fuso `tonis.agenda.zone`; editar mexe só no item; cancelar "este" ou "este e os próximos".
+  - Concluir (resultado opcional) e desfazer; concluído com oportunidade entra no histórico dela pela porta `pipeline.api.OpportunityDirectory`.
+  - Lembrete por e-mail (job por minuto com ShedLock, função SECURITY DEFINER só com ids, outbox no contexto de cada empresa); o texto leva só tipo, data e hora e aponta para `/pauta`, sem token.
+  - Check-in opcional: só visita, só o responsável, uma vez, dentro de 12 h do horário; posição com 5 casas, fora da auditoria, imutável (trigger). LGPD: `CustomerAnonymized` apaga título, observações e resultado.
+- App: `/pauta` (dia com anterior/próximo/Hoje, atrasados de dias anteriores no topo), `/pauta/nova` (tipo, título, data/hora, duração, lembrete, cliente, repetição, observações; recebe dia ou `AgendaPrefill` via `extra`), `/pauta/:id` (concluir com resultado, desfazer, cancelar este/série, check-in com `geolocator` só no toque), `/pauta/:id/editar`. Botão "Agendar compromisso" na oportunidade. Permissões de localização "quando em uso" (Android/iOS).
+- Limitações conhecidas:
+  - Sem push (precisa de FCM/APNs; fica para o lançamento): lembrete só por e-mail, e o e-mail não traz título nem cliente.
+  - Sem editar "toda a série"; sem convidar outra pessoa; fuso único para todas as empresas.
+  - No app: gerente/admin ainda não filtram a pauta por pessoa nem agendam para outro (só pela API); sem visão de semana/mês; check-in não mostra mapa.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
