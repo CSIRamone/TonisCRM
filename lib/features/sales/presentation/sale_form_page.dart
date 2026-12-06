@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,9 +8,8 @@ import '../../../core/design_system/design_system.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
-import '../../customer/application/customer_providers.dart';
-import '../../customer/data/customer_repository.dart';
-import '../../customer/domain/customer_models.dart';
+import '../../../core/presentation/search_picker.dart';
+import '../../customer/presentation/customer_picker.dart';
 import '../application/sales_providers.dart';
 import '../domain/sales_models.dart';
 
@@ -237,10 +235,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
   }
 
   Future<void> _pickCustomer() async {
-    final picked = await showDialog<CustomerSummary>(
-      context: context,
-      builder: (_) => const _CustomerPicker(),
-    );
+    final picked = await pickCustomer(context, ref);
     if (picked != null && mounted) {
       setState(() {
         _customerId = picked.customerId;
@@ -250,9 +245,16 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
   }
 
   Future<void> _pickProduct() async {
+    final repo = ref.read(salesRepositoryProvider);
     final picked = await showDialog<Product>(
       context: context,
-      builder: (_) => const _ProductPicker(),
+      builder: (_) => SearchPickerDialog<Product>(
+        title: 'Adicionar produto',
+        hint: 'Nome ou código',
+        search: (text) => repo.products(search: text).then((p) => p.items),
+        label: (p) => p.name,
+        subtitle: (p) => '${p.price.format()}/${p.unit}',
+      ),
     );
     if (picked != null && mounted) {
       setState(() => _lines.add(_Line(picked, '1')));
@@ -335,169 +337,4 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       }
     }
   }
-}
-
-/// Busca na carteira visível (vendedor: só os próprios clientes).
-class _CustomerPicker extends ConsumerStatefulWidget {
-  const _CustomerPicker();
-
-  @override
-  ConsumerState<_CustomerPicker> createState() => _CustomerPickerState();
-}
-
-class _CustomerPickerState extends ConsumerState<_CustomerPicker> {
-  Timer? _debounce;
-  String _search = '';
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final repo = ref.watch(customerRepositoryProvider);
-    return _PickerDialog<CustomerSummary>(
-      title: 'Escolher cliente',
-      hint: 'Nome, CPF/CNPJ, telefone',
-      onSearch: (t) {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 350), () {
-          if (mounted) setState(() => _search = t);
-        });
-      },
-      load: repo.list(CustomerQuery(search: _search)).then((p) => p.items),
-      loadKey: _search,
-      label: (c) => c.name,
-      subtitle: (c) => c.tradeName,
-    );
-  }
-}
-
-class _ProductPicker extends ConsumerStatefulWidget {
-  const _ProductPicker();
-
-  @override
-  ConsumerState<_ProductPicker> createState() => _ProductPickerState();
-}
-
-class _ProductPickerState extends ConsumerState<_ProductPicker> {
-  Timer? _debounce;
-  String _search = '';
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final repo = ref.watch(salesRepositoryProvider);
-    return _PickerDialog<Product>(
-      title: 'Adicionar produto',
-      hint: 'Nome ou código',
-      onSearch: (t) {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 350), () {
-          if (mounted) setState(() => _search = t);
-        });
-      },
-      load: repo.products(search: _search).then((p) => p.items),
-      loadKey: _search,
-      label: (p) => p.name,
-      subtitle: (p) => '${p.price.format()}/${p.unit}',
-    );
-  }
-}
-
-class _PickerDialog<T> extends StatefulWidget {
-  const _PickerDialog({
-    super.key,
-    required this.title,
-    required this.hint,
-    required this.onSearch,
-    required this.load,
-    required this.loadKey,
-    required this.label,
-    required this.subtitle,
-  });
-
-  final String title;
-  final String hint;
-  final ValueChanged<String> onSearch;
-  final Future<List<T>> load;
-  final String loadKey;
-  final String Function(T) label;
-  final String? Function(T) subtitle;
-
-  @override
-  State<_PickerDialog<T>> createState() => _PickerDialogState<T>();
-}
-
-class _PickerDialogState<T> extends State<_PickerDialog<T>> {
-  late Future<List<T>> _future = widget.load;
-
-  @override
-  void didUpdateWidget(_PickerDialog<T> old) {
-    super.didUpdateWidget(old);
-    if (old.loadKey != widget.loadKey) _future = widget.load;
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: SizedBox(
-      width: 400,
-      height: 420,
-      child: Column(
-        children: [
-          TextField(
-            autofocus: true,
-            onChanged: widget.onSearch,
-            decoration: InputDecoration(
-              labelText: 'Buscar',
-              hintText: widget.hint,
-              prefixIcon: const Icon(Icons.search),
-            ),
-          ),
-          Expanded(
-            child: FutureBuilder<List<T>>(
-              future: _future,
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return Center(child: Text(problemMessage(snap.error!)));
-                }
-                final items = snap.data;
-                if (items == null) return const LoadingView();
-                if (items.isEmpty) {
-                  return const Center(child: Text('Nada encontrado.'));
-                }
-                return ListView(
-                  children: [
-                    for (final item in items)
-                      ListTile(
-                        title: Text(widget.label(item)),
-                        subtitle: switch (widget.subtitle(item)) {
-                          final String s => Text(s),
-                          null => null,
-                        },
-                        onTap: () => Navigator.pop(context, item),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Voltar'),
-      ),
-    ],
-  );
 }

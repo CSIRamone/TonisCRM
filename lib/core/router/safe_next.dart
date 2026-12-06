@@ -16,6 +16,7 @@ const kProtectedSections = {
   '',
   'cobranca',
   'clientes',
+  'funil',
   'vendas',
   'produtos',
   'equipe',

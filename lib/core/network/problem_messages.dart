@@ -94,6 +94,20 @@ String problemMessage(Object error) => switch (error) {
     'import-header-invalid' =>
       'A primeira linha precisa ter os nomes das colunas, com "nome".',
     'page-invalid' || 'search-invalid' => 'Busca inválida.',
+    'opportunity-not-found' => 'Oportunidade não encontrada.',
+    'opportunity-closed' =>
+      'Esta oportunidade já foi ganha ou perdida. Reabra para mexer.',
+    'stage-in-use' =>
+      'Uma etapa removida ainda tem oportunidades em aberto. Mova-as antes.',
+    'stages-invalid' => 'Cada etapa precisa de um nome diferente (até 12).',
+    'stage-invalid' => 'Etapa inválida. Recarregue o funil.',
+    'title-invalid' => 'Informe o título (2 a 200 caracteres).',
+    'estimate-invalid' => 'Valor estimado inválido.',
+    'date-invalid' => 'Data de previsão inválida.',
+    'lost-reason-invalid' => 'Escolha o motivo da perda.',
+    'lost-note-invalid' => 'Explique o motivo (até 500 caracteres).',
+    'activity-kind-invalid' => 'Tipo de atividade inválido.',
+    'activity-invalid' => 'Descreva a atividade (até 2.000 caracteres).',
     'product-not-found' => 'Produto não encontrado.',
     'sku-already-registered' => 'Já existe um produto com este código.',
     'sku-invalid' => 'Código inválido (até 40 caracteres).',

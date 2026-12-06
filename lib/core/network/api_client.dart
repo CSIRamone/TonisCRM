@@ -92,6 +92,17 @@ class ApiClient {
     throw const UnexpectedResponse(200);
   }
 
+  /// Escrita cuja resposta é uma lista JSON (ex. a lista de etapas do funil).
+  Future<List<dynamic>> sendForList(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final result = await _send(method, path, body: body);
+    if (result is List<dynamic>) return result;
+    throw const UnexpectedResponse(200);
+  }
+
   /// POST de texto (ex. CSV de importação). Devolve o objeto JSON da resposta.
   Future<Map<String, dynamic>> sendText(
     String path, {

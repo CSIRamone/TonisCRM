@@ -14,6 +14,10 @@ import '../../features/customer/presentation/customers_page.dart';
 import '../../features/customer/presentation/import_customers_page.dart';
 import '../../features/design_system_gallery/presentation/gallery_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/pipeline/presentation/opportunity_detail_page.dart';
+import '../../features/pipeline/presentation/opportunity_form_page.dart';
+import '../../features/pipeline/presentation/pipeline_page.dart';
+import '../../features/pipeline/presentation/stages_page.dart';
 import '../../features/sales/presentation/products_page.dart';
 import '../../features/sales/presentation/sale_detail_page.dart';
 import '../../features/sales/presentation/sale_form_page.dart';
@@ -88,6 +92,35 @@ GoRouter appRouter(Ref ref) {
                 path: 'editar',
                 builder: (context, state) =>
                     CustomerEditPage(customerId: state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/funil',
+        builder: (context, state) => const PipelinePage(),
+        routes: [
+          // Rotas fixas antes de `:id`.
+          GoRoute(
+            path: 'nova',
+            builder: (context, state) => const OpportunityFormPage(),
+          ),
+          GoRoute(
+            path: 'etapas',
+            builder: (context, state) => const StagesPage(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => OpportunityDetailPage(
+              opportunityId: state.pathParameters['id']!,
+            ),
+            routes: [
+              GoRoute(
+                path: 'editar',
+                builder: (context, state) => OpportunityEditPage(
+                  opportunityId: state.pathParameters['id']!,
+                ),
               ),
             ],
           ),
