@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/me.dart';
 import '../../../core/design_system/design_system.dart';
+import '../../subscription/presentation/subscription_alert_banner.dart';
 
 /// Início provisório: atalhos para as telas prontas. O painel real vem com vendas.
 class HomePage extends ConsumerWidget {
@@ -58,6 +59,7 @@ class HomePage extends ConsumerWidget {
             ),
             const SizedBox(height: ConcreteSpacing.md),
           ],
+          const SubscriptionAlertBanner(),
           entry(
             'Painel',
             'Vendas, funil, comissão, metas e ranking',
