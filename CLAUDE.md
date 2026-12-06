@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~67% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~71% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -158,7 +158,7 @@ Tamanhos: P ≤ 3 dias; M ≈ 1 a 2 semanas; G ≥ 2 semanas.
 | 2 | Backoffice mínimo (Spring MVC + Thymeleaf): login+MFA, versão de preço, auditoria, flag `billing.surface`. Antes de qualquer cobrança real | M |
 | 3 | Pix: spike Payments × Orders, webhook, polling, recibo PDF, reconciliação | G |
 | 4 | Configurações da empresa e comissão (`org_settings_version`, snapshot no fechamento, testes T1 a T10). Independente | M |
-| 5 | E-mails e lembretes (D-7, D-3, D-1, carência, suspensão) | M |
+| 5 | E-mails e lembretes (D-7, D-3, D-1, carência, suspensão). **Concluída** | M |
 | 6 | Cartão recorrente (preapproval hospedado) e débito, se suportado | G |
 | 7 | Troca de plano e ciclo, cancelar, reativar, faturamento, pro-rata | M |
 | 8 | Backoffice operações: empresas, trial/carência, cortesia, webhooks, inadimplência | M |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4, C5, C6 e C7 = 126 dias, **≈ 67%** (06/12/2026). Faltam ≈ 63 dias de trabalho (cobrança 47, núcleo do CRM 16).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, L, C1, C3, C2, C4, C5, C6 e C7 = 134 dias, **≈ 71%** (06/12/2026). Faltam ≈ 55 dias de trabalho (cobrança 39, núcleo do CRM 16). Próxima na ordem: **6** (cartão recorrente).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -524,6 +524,14 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - O módulo `dashboard` lê direto as tabelas de vendas, funil e comissão (consulta de relatório, só leitura); se esses esquemas mudarem, o painel muda junto.
   - Sem gráfico de evolução nem filtro por pessoa para o gerente; o painel não funciona offline (precisa de rede).
   - O ranking mostra valores de todos a todos os membros (decisão de produto a confirmar com clientes).
+
+**Iteração 5, e-mails e lembretes de cobrança (06/12/2026):** backend verde (`./mvnw verify`: 293 testes + gates, commit fff2867); app verde (227 testes, análise, commit 6b2986b).
+- Backend (V14 `subscription_notice`, idempotente por `(subscription_id, kind, period_key)`):
+  - `NoticeJob` (15 min, ShedLock; função só com ids): renovação D-7/D-3/D-1 (ou "será encerrada" com cancelamento agendado), fim do trial D-3/D-1, véspera da suspensão. Só o marco mais próximo (job parado no D-2 manda o D-3). Regra em Java (`SubscriptionNotices`) e SQL, no mesmo teste.
+  - Transições no `LifecycleService` avisam na mesma transação; job atrasado avisa só do estado final.
+  - Para todos os admins ativos (owner e admin). `EmailLayout`: texto + HTML escapado, só links fixos para `/cobranca`, sem valores, nome da empresa, imagens ou token.
+- App: `SubscriptionAlert` + banner no início com o mesmo aviso dos e-mails (admin) ou "avise o admin" (demais), levando a `/cobranca`.
+- Limitações conhecidas: sem preferência de e-mail por admin; sem lembrete de Pix aberto; reativação aponta para o suporte até a iteração 7; e-mail ainda no provedor `log` em dev (SMTP/Mailpit disponível).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
