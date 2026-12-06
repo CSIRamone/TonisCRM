@@ -531,7 +531,7 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Transições no `LifecycleService` avisam na mesma transação; job atrasado avisa só do estado final.
   - Para todos os admins ativos (owner e admin). `EmailLayout`: texto + HTML escapado, só links fixos para `/cobranca`, sem valores, nome da empresa, imagens ou token.
 - App: `SubscriptionAlert` + banner no início com o mesmo aviso dos e-mails (admin) ou "avise o admin" (demais), levando a `/cobranca`.
-- Limitações conhecidas: sem preferência de e-mail por admin; sem lembrete de Pix aberto; reativação aponta para o suporte até a iteração 7; e-mail ainda no provedor `log` em dev (SMTP/Mailpit disponível).
+- Limitações conhecidas: sem preferência de e-mail por admin; sem lembrete de Pix aberto; reativação aponta para o suporte até a iteração 7.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
