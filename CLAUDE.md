@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5) e sync/offline (C6) concluídas; ~62% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~67% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -176,13 +176,13 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional. **Concluída** (lembrete só por e-mail; push no lançamento) | M |
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP). **Concluída** | P |
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso. **Concluída** (offline só carteira e pauta; check-in exige rede) | G |
-| C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor | M |
+| C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor. **Concluída** (meta só por valor vendido, mensal) | M |
 | C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
 | C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4, C5 e C6 = 118 dias, **≈ 62%** (06/12/2026). Faltam ≈ 71 dias de trabalho (cobrança 47, núcleo do CRM 24).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3, C2, C4, C5, C6 e C7 = 126 dias, **≈ 67%** (06/12/2026). Faltam ≈ 63 dias de trabalho (cobrança 47, núcleo do CRM 16).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -400,7 +400,7 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Sem hierarquia de gerentes: qualquer gerente aprova a de qualquer vendedor.
   - ~~Sem tela de step-up/MFA no app~~ (resolvido no login: `withStepUp`).
   - Gerentes e vendedores veem "Vendedor" em vez do nome (a equipe só responde a admins). O papel agora vem de `GET /v1/me`.
-  - Metas: só o interruptor `goals_enabled`; as metas em si ainda não existem.
+  - ~~Metas: só o interruptor `goals_enabled`; as metas em si ainda não existem~~ (resolvido na C7).
 
 **Iteração L, login (05/12/2026):** backend verde (`./mvnw verify`: 208 testes + gates, commit b884c59); app verde (152 testes, análise, gates, check de exclusão, commit bd2ab0a).
 - Backend (módulo `identity`, sem `organization_id` nem RLS; só conhece `organization.api.MemberIdentity`):
@@ -512,6 +512,18 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Compromisso recorrente criado offline mostra só a primeira ocorrência até sincronizar; item criado offline não pode ser alterado até sincronizar.
   - Sessão offline não pede MFA (vale a sessão já autenticada, dentro das 72 h).
   - `sync_tombstone` não é podada (job de limpeza fica para depois); avisos guardam o nome digitado, só no banco cifrado do aparelho.
+
+**Iteração C7, painel e metas (06/12/2026):** backend verde (`./mvnw verify`: 286 testes + gates, commit 03f30fe); app verde (224 testes, análise, gates, check de exclusão, commit f19b827).
+- Backend (módulo `dashboard`, V13 com `sales_goal` sob RLS FORCE, sem DELETE; índices de vendas fechadas e oportunidades encerradas):
+  - `GET /v1/dashboard?month=AAAA-MM`: agregado no servidor, só leitura sobre vendas, funil e comissão. Valor vendido = itens menos desconto das vendas fechadas no mês (sem frete e impostos; cancelada sai), com o mês anterior; oportunidades ganhas/perdidas no mês e abertas hoje por etapa; comissão do mês (pendente, incluindo aguardando 2ª aprovação, e aprovada). Mês no fuso `tonis.dashboard.zone`.
+  - Vendedor vê os próprios números (`SELF`); gerente e admin, a equipe (`ORG`). Ranking (membros ativos e quem vendeu no mês) visível a todos, só com quantidade, valor e % da meta: **a comissão dos outros nunca aparece**. Empate divide a posição.
+  - Metas mensais por membro (`GET /v1/goals`, `PUT /v1/goals/{month}/{memberId}`): só com `goals_enabled`; gerente e admin definem ou tiram, do mês atual até 12 meses à frente; auditoria `goal.set` só com o nome do campo. Painel da equipe usa a soma das metas.
+- App: `/painel` (vendido no mês com comparação, bloco de meta com barra e quanto falta, comissão, funil, ranking; mês anterior/próximo/atual; puxar para atualizar) e `/painel/metas` (lista por pessoa; gerente/admin tocam para definir em R$ ou tirar). Entrada "Painel" no início.
+- Limitações conhecidas:
+  - Meta só por valor vendido no mês (sem meta por quantidade, por equipe ou por região; sem meta trimestral/anual).
+  - O módulo `dashboard` lê direto as tabelas de vendas, funil e comissão (consulta de relatório, só leitura); se esses esquemas mudarem, o painel muda junto.
+  - Sem gráfico de evolução nem filtro por pessoa para o gerente; o painel não funciona offline (precisa de rede).
+  - O ranking mostra valores de todos a todos os membros (decisão de produto a confirmar com clientes).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
