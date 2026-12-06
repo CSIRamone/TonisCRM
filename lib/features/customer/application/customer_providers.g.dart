@@ -55,7 +55,7 @@ final class CustomerRepositoryProvider
 }
 
 String _$customerRepositoryHash() =>
-    r'5600a452ba7279cb6d145f1d318147144470f073';
+    r'1cec317494c69975701cbdaca268996d81aed0f9';
 
 @ProviderFor(customerViewer)
 final customerViewerProvider = CustomerViewerProvider._();

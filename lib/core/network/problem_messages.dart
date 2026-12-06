@@ -129,6 +129,10 @@ String problemMessage(Object error) => switch (error) {
     'discount-over-limit' =>
       'Desconto acima do seu limite. Peça a um gerente para aplicar.',
     'freight-invalid' => 'Frete inválido.',
+    'offline-expired' =>
+      'Dados offline expiraram (72 h sem sincronizar). Conecte-se para atualizar.',
+    'pending-sync' =>
+      'Aguardando sincronizar. Tente de novo quando a conexão voltar.',
     'agenda-item-not-found' => 'Compromisso não encontrado.',
     'agenda-not-open' => 'Este compromisso não está em aberto.',
     'agenda-canceled' => 'Este compromisso foi cancelado.',

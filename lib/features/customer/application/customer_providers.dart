@@ -9,14 +9,21 @@ import '../../../core/network/network_providers.dart';
 import '../../../core/session/session.dart';
 import '../../team/application/team_controller.dart';
 import '../../team/domain/team_view.dart';
+import '../../../core/sync/offline_access.dart';
 import '../data/customer_repository.dart';
+import '../data/offline_customer_repository.dart';
 import '../domain/customer_models.dart';
 
 part 'customer_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-CustomerRepository customerRepository(Ref ref) =>
-    CustomerRepository(ref.watch(apiClientProvider));
+CustomerRepository customerRepository(Ref ref) {
+  final api = ref.watch(apiClientProvider);
+  final offline = ref.watch(offlineAccessProvider);
+  return offline == null
+      ? CustomerRepository(api)
+      : OfflineCustomerRepository(api, offline);
+}
 
 /// Quem está vendo os clientes. Só para esconder ações que seriam negadas: o servidor decide.
 final class CustomerViewer {

@@ -88,6 +88,14 @@ class FakeCustomerRepository implements CustomerRepository {
   }
 
   @override
+  Future<Customer> updateKeyed(
+    String id,
+    CustomerDraft draft,
+    int version,
+    String idempotencyKey,
+  ) => update(id, draft, version);
+
+  @override
   Future<Customer> update(String id, CustomerDraft draft, int version) async {
     calls.add('update $id v$version ${draft.name}');
     _maybeFail();

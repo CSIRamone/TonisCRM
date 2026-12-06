@@ -7,6 +7,7 @@ environment:
   sdk: ^3.9.0
 
 dependencies:
+  drift: ">=2.32.1 <2.36.0"
   file_picker: ^11.0.3
   flutter:
     sdk: flutter
@@ -21,7 +22,10 @@ dependencies:
   intl: ^0.20.2
   json_annotation: ^4.9.0
   package_info_plus: ^9.0.1
+  path: ^1.9.1
+  path_provider: ^2.1.6
   riverpod_annotation: ^4.0.0
+  sqlite3: ">=3.1.5 <3.6.0"
   url_launcher: ^6.3.2
   web: ^1.1.1
 
@@ -48,3 +52,9 @@ flutter:
           weight: 500
         - asset: assets/fonts/IBMPlexMono-Bold.ttf
           weight: 700
+
+# SQLite3MultipleCiphers no lugar do SQLite comum (banco local cifrado do app mobile, C6).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

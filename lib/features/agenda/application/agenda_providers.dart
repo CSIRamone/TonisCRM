@@ -5,14 +5,21 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/auth/me.dart';
 import '../../../core/network/network_providers.dart';
 import '../../../core/session/session.dart';
+import '../../../core/sync/offline_access.dart';
 import '../data/agenda_repository.dart';
+import '../data/offline_agenda_repository.dart';
 import '../domain/agenda_models.dart';
 
 part 'agenda_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-AgendaRepository agendaRepository(Ref ref) =>
-    AgendaRepository(ref.watch(apiClientProvider));
+AgendaRepository agendaRepository(Ref ref) {
+  final api = ref.watch(apiClientProvider);
+  final offline = ref.watch(offlineAccessProvider);
+  return offline == null
+      ? AgendaRepository(api)
+      : OfflineAgendaRepository(api, offline);
+}
 
 /// Quem está vendo: o check-in é só de quem é o compromisso.
 @riverpod

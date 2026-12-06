@@ -117,7 +117,12 @@ class FakeAgendaRepository implements AgendaRepository {
   }
 
   @override
-  Future<AgendaItem> update(String id, AgendaDraft draft, int version) async {
+  Future<AgendaItem> update(
+    String id,
+    AgendaDraft draft,
+    int version, {
+    String? idempotencyKey,
+  }) async {
     _maybeFail();
     bodies.add(draft.toJson(version: version));
     calls.add('update $id');
@@ -129,7 +134,11 @@ class FakeAgendaRepository implements AgendaRepository {
   }
 
   @override
-  Future<AgendaItem> done(String id, String? outcome) async {
+  Future<AgendaItem> done(
+    String id,
+    String? outcome, {
+    String? idempotencyKey,
+  }) async {
     _maybeFail();
     calls.add('done $id $outcome');
     return store[id] = store[id]!.copyWith(
@@ -139,7 +148,7 @@ class FakeAgendaRepository implements AgendaRepository {
   }
 
   @override
-  Future<AgendaItem> reopen(String id) async {
+  Future<AgendaItem> reopen(String id, {String? idempotencyKey}) async {
     _maybeFail();
     calls.add('reopen $id');
     return store[id] = store[id]!.copyWith(
@@ -149,7 +158,11 @@ class FakeAgendaRepository implements AgendaRepository {
   }
 
   @override
-  Future<int> cancel(String id, {bool following = false}) async {
+  Future<int> cancel(
+    String id, {
+    bool following = false,
+    String? idempotencyKey,
+  }) async {
     _maybeFail();
     calls.add('cancel $id ${following ? 'FOLLOWING' : 'THIS'}');
     final item = store[id]!;

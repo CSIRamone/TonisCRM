@@ -53,7 +53,7 @@ final class AgendaRepositoryProvider
   }
 }
 
-String _$agendaRepositoryHash() => r'2dbc31092fc3e98e91b9757fad514084cdfa851f';
+String _$agendaRepositoryHash() => r'107f868aa54942b0a1d6b7f17261ce32c53c55bd';
 
 /// Quem está vendo: o check-in é só de quem é o compromisso.
 

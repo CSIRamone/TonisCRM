@@ -29,6 +29,7 @@ import '../../features/sales/presentation/sale_detail_page.dart';
 import '../../features/sales/presentation/sale_form_page.dart';
 import '../../features/sales/presentation/sales_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
+import '../../features/sync/presentation/sync_page.dart';
 import '../../features/team/presentation/team_page.dart';
 import '../auth/auth_controller.dart';
 import '../presentation/async_states.dart';
@@ -102,6 +103,10 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/sincronizacao',
+        builder: (context, state) => const SyncPage(),
       ),
       GoRoute(
         path: '/mensagens',

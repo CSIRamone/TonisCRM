@@ -6,6 +6,7 @@ import 'core/meta/presentation/client_config_lifecycle.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/concrete_theme.dart';
 import 'features/app_update/presentation/update_required_page.dart';
+import 'features/sync/presentation/sync_page.dart';
 
 class TonisCrmApp extends ConsumerWidget {
   const TonisCrmApp({super.key});
@@ -22,7 +23,12 @@ class TonisCrmApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) => ClientConfigLifecycle(
-        child: UpdateGateScope(child: child ?? const SizedBox.shrink()),
+        child: UpdateGateScope(
+          child: SyncBanner(
+            onOpen: () => ref.read(appRouterProvider).push('/sincronizacao'),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }

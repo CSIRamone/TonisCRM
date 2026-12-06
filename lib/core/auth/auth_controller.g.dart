@@ -178,7 +178,7 @@ final class AuthControllerProvider
   }
 }
 
-String _$authControllerHash() => r'ef6d90922b9bbf3481680a1ac1fd9ea8b69c03df';
+String _$authControllerHash() => r'472508dc248a4a9f933cc68b46fb62481e57255d';
 
 /// Estado do login. A sessão em memória (token de acesso) fica em [SessionController].
 

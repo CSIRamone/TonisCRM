@@ -87,6 +87,23 @@ class CustomerRepository {
         ),
       );
 
+  /// Edição com Idempotency-Key (a mesma na fila offline: repetir não conflita consigo mesma).
+  Future<Customer> updateKeyed(
+    String id,
+    CustomerDraft draft,
+    int version,
+    String idempotencyKey,
+  ) async => Customer.fromJson(
+    _required(
+      await _api.send(
+        'PUT',
+        '/v1/customers/$id',
+        body: draft.toJson(version: version),
+        idempotencyKey: idempotencyKey,
+      ),
+    ),
+  );
+
   Future<Customer> changeOwner(String id, String ownerId) async =>
       Customer.fromJson(
         _required(

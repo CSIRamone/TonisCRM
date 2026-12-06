@@ -7,6 +7,7 @@ import '../network/api_exception.dart';
 import '../network/credentials_client.dart';
 import '../network/network_providers.dart';
 import '../session/session.dart';
+import '../sync/sync_controller.dart';
 import 'auth_models.dart';
 import 'auth_repository.dart';
 import 'refresh_token_store.dart';
@@ -98,7 +99,7 @@ class AuthController extends _$AuthController {
       rethrow;
     } on NetworkFailure {
       // Sem rede: mantém o que houver; nada de deslogar por falta de conexão.
-      if (state == AuthStatus.restoring) _signedOut();
+      if (state == AuthStatus.restoring) await _resumeOffline();
       return false;
     }
   }
@@ -134,6 +135,20 @@ class AuthController extends _$AuthController {
           Session(accessToken: tokens.accessToken, memberId: tokens.memberId),
         );
     if (ref.mounted) state = AuthStatus.signedIn;
+  }
+
+  /// Abrindo o app sem rede: entra com a cópia local se ela for desta pessoa e estiver na janela
+  /// de 72 h (o refresh guardado já foi conferido em [restore]). Senão, pede login.
+  Future<void> _resumeOffline() async {
+    final member = kIsWeb ? null : await ref.read(offlineResumeProvider)();
+    if (member == null || !ref.mounted) {
+      _signedOut();
+      return;
+    }
+    ref
+        .read(sessionControllerProvider.notifier)
+        .signIn(Session(accessToken: '', memberId: member, offline: true));
+    state = AuthStatus.signedIn;
   }
 
   void _signedOut() {

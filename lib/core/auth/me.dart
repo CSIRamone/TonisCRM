@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/team/domain/team_view.dart' show MemberRole;
+import '../network/api_exception.dart';
 import '../network/network_providers.dart';
+import '../sync/sync_controller.dart';
 import '../session/session.dart';
 
 part 'me.g.dart';
@@ -42,5 +46,14 @@ final class Me {
 @riverpod
 Future<Me> me(Ref ref) async {
   ref.watch(sessionControllerProvider.select((Session? s) => s?.memberId));
-  return Me.fromJson(await ref.watch(apiClientProvider).getJson('/v1/me'));
+  try {
+    final json = await ref.watch(apiClientProvider).getJson('/v1/me');
+    // Cópia para o uso offline (nome, empresa e papel para as telas).
+    await (await localForSession(ref))?.setMeta('me', jsonEncode(json));
+    return Me.fromJson(json);
+  } on NetworkFailure {
+    final cached = await (await localForSession(ref))?.metaValue('me');
+    if (cached == null) rethrow;
+    return Me.fromJson(jsonDecode(cached) as Map<String, dynamic>);
+  }
 }
