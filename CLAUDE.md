@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L), clientes (C1) e vendas (C3) concluídas; ~45% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (05/12/2026): **iterações 0 a 4, login (L), clientes (C1), vendas (C3) e funil (C2) concluídas; ~49% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -171,7 +171,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 |---|---|---|
 | L | Login: e-mail + senha + TOTP obrigatório, JWT ES256 com `kid`, refresh opaco rotativo com detecção de reuso, cadastro da empresa, primeiro acesso por convite, step-up no app. **Concluída** | M |
 | C1 | Clientes: PF/PJ (CPF/CNPJ validados), contatos, endereço, carteira por vendedor (vendedor vê só a sua), busca, tags, importação CSV, FK de `commission_entry.customer_id`, LGPD (exportar e anonimizar). **Concluída** | M |
-| C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda | M |
+| C2 | Funil: etapas configuráveis por empresa, oportunidades (valor estimado, previsão), kanban, atividades e histórico, motivo de perda. **Concluída** | M |
 | C3 | Vendas: catálogo simples de produtos, pedido com itens, desconto, frete e impostos **calculados no servidor**, fechamento (`POST /v1/sales/{id}/close`, step-up acima de limite) ligado ao `CommissionRecorder`, cancelamento com estorno da comissão pendente. **Concluída** | G |
 | C4 | Pauta: agenda do vendedor (visitas, ligações, tarefas), recorrência, lembretes por push/e-mail, check-in opcional | M |
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP) | P |
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 6 → 7 → 8 → C8 → C9 → 10. A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1 e C3 = 85 dias, **≈ 45%** (05/12/2026). Faltam ≈ 104 dias de trabalho (cobrança 47, núcleo do CRM 57).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, L, C1, C3 e C2 = 93 dias, **≈ 49%** (05/12/2026). Faltam ≈ 96 dias de trabalho (cobrança 47, núcleo do CRM 49).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -455,6 +455,21 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - Limite de desconto e valor do step-up são configuração do servidor, não por empresa.
   - O frete é digitado pelo vendedor (valor negociado). Sem devolução parcial: cancelar é total.
   - O app não escolhe o vendedor (o servidor usa o responsável pelo cliente) e só mostra os totais depois de salvar o rascunho.
+
+**Iteração C2, funil (05/12/2026):** backend verde (`./mvnw verify`: 259 testes + gates, commit 17c7d40); app verde (191 testes, análise, gates, check de exclusão, commit ed70f55).
+- Backend (módulo `pipeline`, V9 com RLS em `pipeline_stage`, `opportunity`, `opportunity_activity`, sem DELETE para a app):
+  - Etapas só "em aberto" (ganho/perda são situação). Padrão na criação da empresa (`OrganizationCreated`) ou no primeiro acesso; admin troca a lista inteira (até 12); etapa com oportunidade aberta não sai (409 `stage-in-use`); removida fica arquivada.
+  - Oportunidade: cliente, responsável, etapa, título, valor estimado (previsão, não cobrado nem comissão), data prevista. Vendedor só na própria carteira e sempre responsável; gerente/admin veem todas e trocam o responsável. Edição com versão; mover sem versão.
+  - Ganhar, perder (motivo fixo + nota; "outro" exige nota), reabrir. Quadro `GET /v1/pipeline/board` com contagem e soma por etapa (até 500).
+  - Histórico só cresce (trigger); atividades manuais (ligação, visita, e-mail, reunião, anotação). LGPD: `CustomerAnonymized` (novo evento em `customer.api`) apaga título, nota de perda e textos na mesma transação; o histórico fica.
+  - `MemberDirectory.displayNames` para mostrar quem fez cada ação. Auditoria só com ids, etapas, motivo e nomes de campos.
+- App: `/funil` (quadro com arrastar e menu "Mover para", ganhas, perdidas), `/funil/nova`, `/funil/:id` (etapa, ganhou, perdeu, reabrir, atividade, histórico), `/funil/:id/editar`, `/funil/etapas` (admin). Seletor com busca compartilhado (`SearchPickerDialog`, `pickCustomer`).
+- Limitações conhecidas:
+  - Ganhar não cria nem vincula a venda (segue em `/vendas`).
+  - Quadro sem paginação por coluna (até 500 abertas) e sem ordem manual dentro da coluna (vai pela data prevista).
+  - No app, trocar o responsável ainda não tem tela (só pela API, gerente/admin); vendedor não filtra por outro responsável no quadro.
+  - A exportação LGPD do cliente não inclui as oportunidades; observações de venda fechada não são apagadas na anonimização.
+  - Sem lembrete de atividade futura (fica para a pauta, C4).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
