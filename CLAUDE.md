@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6), painel/metas (C7), IA (C8) e lançamento (C9) concluídas; ~88% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (07/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6), painel/metas (C7), IA (C8) e lançamento (C9) concluídas; 10 (hardening) em andamento, parte local feita; ~90% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -182,7 +182,7 @@ Núcleo do CRM (detalhado em 05/12/2026):
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 7 → 8 → 6 → C8 → C9 → 10 (a 7 veio antes da 6 em 06/12/2026; a 6 espera credenciais do sandbox). A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6, C7, C8 e C9 = 166 dias, **≈ 88%** (06/12/2026). Faltam ≈ 23 dias de trabalho, todos de cobrança e endurecimento: a 6 (cartão recorrente, 15, depende do sandbox do Mercado Pago) e a 10 (hardening, 8). Próxima sem dependência externa: **10**.
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6, C7, C8 e C9 = 166 dias, mais a parte local da 10 (≈ 5 de 8) = 171 dias, **≈ 90%** (07/12/2026). Faltam ≈ 18 dias: a 6 (cartão recorrente, 15, depende do sandbox do Mercado Pago) e o resto da 10 (≈ 3: pentest externo, E2E no sandbox, Sentry/GlitchTip e monitor externo, que dependem de contas e serviços de fora).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -623,3 +623,17 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
+
+**Iteração 10, hardening, parte local (07/12/2026):** backend verde (`./mvnw verify`: 338 testes + gates, commit 0170f7e). O app não muda.
+- Módulo `retention` (V19), sem acesso a módulos de CRM (só funções do banco):
+  - `RetentionJob` (04:40, ShedLock): purga LGPD das empresas `PURGED` (60 d após cancelar/encerrar). `purge_organization` (SECURITY DEFINER) apaga os dados de CRM, as chaves de idempotência da empresa, anonimiza membros e a empresa e apaga a conta de login de quem não tem vínculo ativo em outra empresa. Ficam (fiscal): assinatura, eventos, cotações, faturas, avisos, ajustes, dados de faturamento e `audit_log`.
+  - Políticas `*_purge` só para o dono do schema e só com `app.purge_org` = a empresa (setting local da transação). O teste roda com o dono sem superusuário, como em produção.
+  - Ledger `organization_purge` (só contagens) e auditoria `organization.purge` (SYSTEM, flag LGPD). Repetir é inofensivo.
+  - Manutenção: `sync_tombstone` com mais de 31 dias e `idempotency_record` vencidos.
+  - `AuditAnchorJob` (05:10): cabeça da cadeia de hash em `audit_anchor` e por e-mail aos donos da plataforma (âncora fora do banco, 6.7), com as empresas purgadas desde a última âncora.
+- Runbooks em `../tonis-crm-api/docs/runbooks/`: incidente/LGPD (prazo ANPD [V]), backup e restauração (repetir a purga pelo ledger/âncoras), rotação de chaves, deploy/rollback (inclui APK e keystore), alertas.
+- Limitações e o que falta na 10:
+  - Pentest externo, E2E no sandbox do Mercado Pago, Sentry/GlitchTip sem PII e monitor de disponibilidade (dependem de contas/serviços de fora).
+  - Rate limit genérico da API (hoje só no login e no backoffice, em memória) e cabeçalhos de segurança da API não revisados.
+  - Âncora só por e-mail (sem armazenamento WORM). Restaurar backup exige repetir a purga à mão.
+  - Chaves de dados do TOTP (`TONIS_IDENTITY_SECRET_KEY`, `TONIS_BACKOFFICE_SECRET_KEY`) sem rotação com duas chaves: trocar exige recadastro do MFA.
