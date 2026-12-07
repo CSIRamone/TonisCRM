@@ -83,6 +83,11 @@ class HomePage extends ConsumerWidget {
             'Segmento, comissão e metas',
             '/configuracoes',
           ),
+          entry(
+            'Assistente de IA',
+            'Resumo do cliente, créditos e consentimentos',
+            '/configuracoes/ia',
+          ),
           entry('Design system', 'Componentes do tema Concreto', '/design'),
         ],
       ),

@@ -10,6 +10,7 @@ import '../../../core/design_system/design_system.dart';
 import '../../../core/network/problem_messages.dart';
 import '../../../core/presentation/async_states.dart';
 import '../../auth/presentation/step_up.dart';
+import '../../assistant/presentation/assistant_sheet.dart';
 import '../../messaging/application/messaging_providers.dart';
 import '../../messaging/presentation/whatsapp_flow.dart';
 import '../application/customer_providers.dart';
@@ -124,15 +125,23 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
-        if (!c.anonymized && whatsAppTargets(c).isNotEmpty)
+        if (!c.anonymized)
           Consumer(
-            builder: (context, ref, _) => Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => whatsAppToCustomer(context, ref, c),
-                icon: const Icon(Icons.chat_outlined),
-                label: const Text('WhatsApp'),
-              ),
+            builder: (context, ref, _) => Wrap(
+              spacing: ConcreteSpacing.sm,
+              children: [
+                if (whatsAppTargets(c).isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => whatsAppToCustomer(context, ref, c),
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('WhatsApp'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () => showAssistant(context, ref, c),
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Assistente'),
+                ),
+              ],
             ),
           ),
         if (c.contacts.isNotEmpty) ...[

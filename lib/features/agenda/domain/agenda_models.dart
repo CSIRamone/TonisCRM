@@ -96,12 +96,18 @@ final class AgendaPrefill {
     this.customerName,
     this.opportunityId,
     this.title,
+    this.kind,
+    this.day,
   });
 
   final String? customerId;
   final String? customerName;
   final String? opportunityId;
   final String? title;
+  final AgendaKind? kind;
+
+  /// Dia sugerido (ex. "em 3 dias" do assistente).
+  final DateTime? day;
 }
 
 final class AgendaDraft {

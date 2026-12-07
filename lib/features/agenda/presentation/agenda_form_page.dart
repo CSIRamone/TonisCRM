@@ -53,14 +53,17 @@ class _AgendaFormPageState extends ConsumerState<AgendaFormPage> {
   static const _durations = [0, 15, 30, 45, 60, 90, 120, 180, 240];
   static const _reminders = <int?>[null, 0, 15, 30, 60, 120, 1440];
 
-  late AgendaKind _kind = widget.initial?.kind ?? AgendaKind.visit;
+  late AgendaKind _kind =
+      widget.initial?.kind ?? widget.prefill?.kind ?? AgendaKind.visit;
   late final _title = TextEditingController(
     text: widget.initial?.title ?? widget.prefill?.title,
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
   late final _occurrences = TextEditingController(text: '4');
   late DateTime _start = _initialStart();
-  late int _duration = widget.initial?.durationMinutes ?? 30;
+  late int _duration =
+      widget.initial?.durationMinutes ??
+      (widget.prefill?.kind == AgendaKind.task ? 0 : 30);
   late int? _remind = widget.initial?.remindMinutes ?? 30;
   late String? _customerId =
       widget.initial?.customerId ?? widget.prefill?.customerId;
@@ -80,7 +83,7 @@ class _AgendaFormPageState extends ConsumerState<AgendaFormPage> {
     final initial = widget.initial;
     if (initial != null) return initial.startsAt.toLocal();
     final now = ref.read(agendaNowProvider)();
-    final day = widget.day ?? now;
+    final day = widget.day ?? widget.prefill?.day ?? now;
     // Próxima hora cheia (no dia escolhido).
     final sameDay =
         day.year == now.year && day.month == now.month && day.day == now.day;

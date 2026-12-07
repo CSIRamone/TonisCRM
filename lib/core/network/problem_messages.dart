@@ -66,6 +66,19 @@ String problemMessage(Object error) => switch (error) {
       'Só um administrador dá a segunda aprovação.',
     'reason-required' => 'Escreva o motivo (5 a 500 caracteres).',
     'status-invalid' => 'Filtro inválido.',
+    'ai-disabled' => 'O assistente de IA está desligado na empresa.',
+    'ai-provider-not-allowed' =>
+      'Esta opção de IA não está liberada na empresa.',
+    'ai-consent-required' =>
+      'Aceite o uso desta opção de IA antes de continuar.',
+    'ai-credits-exhausted' =>
+      'Os créditos de IA acabaram neste mês. O app continua funcionando.',
+    'ai-provider-unavailable' =>
+      'A IA não respondeu agora. Tente de novo em instantes.',
+    'ai-refused' => 'A IA não quis responder a este pedido.',
+    'ai-output-invalid' =>
+      'A IA respondeu fora do formato esperado. Tente de novo.',
+    'provider-invalid' => 'Opção de IA inválida.',
     'invalid-credentials' => 'E-mail ou senha incorretos.',
     'no-active-membership' =>
       'Seu acesso a esta empresa foi encerrado. Fale com um administrador.',

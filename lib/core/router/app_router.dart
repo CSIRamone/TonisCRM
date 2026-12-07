@@ -6,6 +6,7 @@ import '../../features/agenda/domain/agenda_models.dart';
 import '../../features/agenda/presentation/agenda_detail_page.dart';
 import '../../features/agenda/presentation/agenda_form_page.dart';
 import '../../features/agenda/presentation/agenda_page.dart';
+import '../../features/assistant/presentation/assistant_settings_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/messaging/presentation/sequence_page.dart';
 import '../../features/messaging/presentation/templates_page.dart';
@@ -220,6 +221,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/configuracoes',
         builder: (context, state) => const SettingsPage(),
+        routes: [
+          GoRoute(
+            path: 'ia',
+            builder: (context, state) => const AssistantSettingsPage(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/comissoes',
