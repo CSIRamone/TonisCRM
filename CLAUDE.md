@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6) e painel/metas (C7) concluídas; ~79% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6), painel/metas (C7) e IA (C8) concluídas; ~84% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -177,12 +177,12 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C5 | WhatsApp por link `wa.me` com modelos de mensagem e registro do contato na timeline (sem API oficial no MVP). **Concluída** | P |
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso. **Concluída** (offline só carteira e pauta; check-in exige rede) | G |
 | C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor. **Concluída** (meta só por valor vendido, mensal) | M |
-| C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo | M |
+| C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo. **Concluída** (BYOK só Anthropic; IA no aparelho na fase 2) | M |
 | C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 7 → 8 → 6 → C8 → C9 → 10 (a 7 veio antes da 6 em 06/12/2026; a 6 espera credenciais do sandbox). A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6 e C7 = 150 dias, **≈ 79%** (06/12/2026). Faltam ≈ 39 dias de trabalho (cobrança 23: a 6 e a 10; núcleo do CRM 16: C8 e C9). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **C8** (IA).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6, C7 e C8 = 158 dias, **≈ 84%** (06/12/2026). Faltam ≈ 31 dias de trabalho (cobrança 23: a 6 e a 10; núcleo do CRM 8: C9). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **C9** (lançamento).
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -571,6 +571,30 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - A cortesia não gera fatura (fica fora da receita).
   - Busca por nome sem tratar acento. Inadimplência mostra até 200 empresas.
   - Relatórios (MRR, churn, conversão) ficam na iteração 9.
+
+**Iteração C8, assistente de IA (06/12/2026):** backend verde (`./mvnw verify`: 331 testes + gates, commit 7c3b0e0); app verde (256 testes, análise, gates, check de exclusão, commit a2b9784).
+- Backend (módulo `assistant`, V17 com RLS FORCE em `ai_policy`, `ai_consent`, `ai_usage_month`, `ai_request_log`, sem DELETE para a app):
+  - Política por empresa: desligada sem linha; BYOK desligado por padrão. Só admin altera, com step-up, versão e auditoria `assistant.policy`.
+  - Provedores: `PLATFORM` (servidor chama a Anthropic pelo SDK `anthropic-java`, modelo `TONIS_AI_MODEL`, padrão `claude-opus-5-5`, esforço baixo), `BYOK` e `COPY` (o servidor só monta o pedido mascarado em `/assistant/context`).
+  - Consentimento por pessoa e provedor (versão dos termos), auditado.
+  - Contexto sem identificação: nunca vão nome, CPF/CNPJ, e-mail, telefone, endereço nem contatos; texto livre mascarado (`Masker`) e cortado; dados entre `<dados_do_crm>` marcados como dados.
+  - Saída com esquema JSON estrito, revalidada (`SuggestionParser`): ações só CALL/VISIT/MEETING/TASK/WHATSAPP, até 3, prazo 0 a 30 dias, texto saneado.
+  - Vendedor só pede para a própria carteira; cliente anonimizado não.
+  - Créditos: vagas do plano × `TONIS_AI_CREDITS_PER_SEAT` (20) por mês; reserva por UPDATE condicional; falha, recusa ou saída inválida devolvem o crédito; esgotado → 429 `ai-credits-exhausted`.
+  - `ai_request_log` só com metadados (provedor, resultado, tokens, créditos). Sem `TONIS_AI_ANTHROPIC_API_KEY`, `PLATFORM` fica indisponível (503).
+- App:
+  - Botão "Assistente" no cliente: escolhe o provedor, pede consentimento na 1ª vez, mostra resumo e ações. "Agendar" abre `/pauta/nova` preenchida (tipo, título, dia); "Abrir WhatsApp" começa o fluxo `wa.me`. **Nada é gravado sem o toque da pessoa.**
+  - BYOK: chamada direta à Anthropic (HTTP, esquema estrito, mesma validação do servidor). A chave fica no Keychain/Keystore por pessoa; no web, só em memória (header de acesso direto do navegador).
+  - COPY: copia o pedido mascarado e oferece abrir Claude, ChatGPT ou Gemini.
+  - Créditos acabados: aviso "Os créditos de IA acabaram", sem bloquear; as outras opções seguem.
+  - `/configuracoes/ia`: créditos do mês, política (admin, com step-up), consentimentos e a chave própria. `AgendaPrefill` ganhou `kind` e `day`.
+- Limitações conhecidas:
+  - BYOK só com Anthropic; IA no aparelho fica para a fase 2. O modelo do BYOK é fixo (`claude-opus-5-5`).
+  - No COPY a resposta não volta para o app (a pessoa lê no outro app).
+  - O mini-agente "Pauta" da seção 1 (regras determinísticas no cliente, com histórico e desfazer) não foi feito: o assistente atual só sugere sob pedido.
+  - O mascaramento não pega nomes de pessoas soltos em anotações (por isso o texto é cortado e só vai o necessário).
+  - Custo por crédito depende do modelo: decidir entre Opus 5.5 e Haiku 5.5 (mais barato) e o valor de créditos por vaga antes do lançamento.
+  - Não testado contra a API real da Anthropic (sem chave aqui); os testes usam um provedor falso.
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
