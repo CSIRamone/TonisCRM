@@ -1,7 +1,7 @@
 # Toni'sCRM: plano de handoff
 
 Idioma: UI e comunicação em pt-BR; identificadores em inglês.
-Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6), painel/metas (C7) e IA (C8) concluídas; ~84% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
+Data do plano: 04/12/2026. Estado (06/12/2026): **iterações 0 a 5, 7 e 8, login (L), clientes (C1), vendas (C3), funil (C2), pauta (C4), WhatsApp (C5), sync/offline (C6), painel/metas (C7), IA (C8) e lançamento (C9) concluídas; ~88% do MVP** (ver seções 8 e 11). Pendências de decisão 1 a 8 resolvidas em 04/12/2026 (ver seção 9).
 
 ## 1. Produto
 CRM de vendas para vendedores e gerentes (Brasil). Android, iOS e painel web.
@@ -178,11 +178,11 @@ Núcleo do CRM (detalhado em 05/12/2026):
 | C6 | Sync/offline no mobile: Drift, leitura local da carteira e da pauta, fila de escritas idempotente (Idempotency-Key), cursor de mudanças por organização, conflito "servidor vence" com aviso. **Concluída** (offline só carteira e pauta; check-in exige rede) | G |
 | C7 | Dashboards e metas: painel do mês (vendas, funil, comissão), metas por vendedor (liga `goals_enabled`), ranking; agregações no servidor. **Concluída** (meta só por valor vendido, mensal) | M |
 | C8 | IA: resumo do cliente e sugestão de próxima ação, opt-in por empresa, sem PII além do necessário, limite de custo por plano, log sem conteúdo. **Concluída** (BYOK só Anthropic; IA no aparelho na fase 2) | M |
-| C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app | M |
+| C9 | Lançamento: builds de loja (Android/iOS sem UI de pagamento), onboarding, termos/privacidade, exclusão de conta pelo app. **Concluída** (termos em minuta; job de apagar dados vai para a 10) | M |
 
 Ordem: 0 → 1 → (2 ∥ 3 ∥ 4) → L → C1 → C3 → C2 → (C4 ∥ C5) → C6 → C7 → 5 → 7 → 8 → 6 → C8 → C9 → 10 (a 7 veio antes da 6 em 06/12/2026; a 6 espera credenciais do sandbox). A 9 fica para depois do lançamento.
 
-Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6, C7 e C8 = 158 dias, **≈ 84%** (06/12/2026). Faltam ≈ 31 dias de trabalho (cobrança 23: a 6 e a 10; núcleo do CRM 8: C9). A 6 (cartão recorrente) ficou para depois, porque depende do sandbox do Mercado Pago; próxima sem dependência externa: **C9** (lançamento).
+Percentual: pesos P = 2, M = 8, G = 15 dias. MVP = 0 a 8, 10, L e C1 a C9 = 189 dias. Concluídas: 0, 1, 2, 3, 4, 5, 7, 8, L, C1, C3, C2, C4, C5, C6, C7, C8 e C9 = 166 dias, **≈ 88%** (06/12/2026). Faltam ≈ 23 dias de trabalho, todos de cobrança e endurecimento: a 6 (cartão recorrente, 15, depende do sandbox do Mercado Pago) e a 10 (hardening, 8). Próxima sem dependência externa: **10**.
 Cortar do MVP:
 - Cupom percentual (fica só a cortesia).
 - PLATFORM_FINANCE.
@@ -595,6 +595,31 @@ Papéis dos agentes do Copilot (em `.github/agents/`) a replicar como subagentes
   - O mascaramento não pega nomes de pessoas soltos em anotações (por isso o texto é cortado e só vai o necessário).
   - Custo por crédito depende do modelo: decidir entre Opus 5.5 e Haiku 5.5 (mais barato) e o valor de créditos por vaga antes do lançamento.
   - Não testado contra a API real da Anthropic (sem chave aqui); os testes usam um provedor falso.
+
+**Iteração C9, lançamento (06/12/2026):** backend verde (`./mvnw verify`: 334 testes + gates, commit 99605f4); app verde (263 testes, análise, gates, check de exclusão, commit a303640).
+- Termos:
+  - `verify-email` exige `termsVersion` = `tonis.identity.terms-version` (1); diferente → 422 `terms-not-accepted`, antes de gastar o código.
+  - Aceite em `user_terms_acceptance` (V18, só cresce). No app: caixa obrigatória no passo de código e senha (cadastro e primeiro acesso), `kTermsVersion`.
+  - `/termos` e `/privacidade` são públicas, **em minuta para revisão jurídica** (encarregado e dados da empresa a preencher).
+- Exclusão de conta (`GET/POST /v1/me/deletion`, POST com step-up):
+  - Não titular digita "EXCLUIR": sai da empresa com nome e e-mail substituídos. O `identity` anonimiza a conta de login (e-mail `excluido-<id>@removido.invalid`, senha inutilizável, TOTP e códigos apagados) e revoga as sessões (`ACCOUNT_DELETED`). Clientes ficam com a empresa.
+  - Titular digita o nome da empresa (sem diferença de maiúsculas e acentos) e **encerra a empresa**: assinatura CANCELED na hora (`CLOSED_BY_OWNER`, sem reembolso automático), convites revogados, todos os membros excluídos do mesmo jeito.
+  - Eventos `organization.api.MemberAccountDeleted` e `OrganizationClosed` na mesma transação. E-mails `account.deleted` e `organization.closed`. Auditoria com flag LGPD.
+  - App: `/conta` (dados, termos, sair, excluir). Ao excluir, apaga a chave de IA, sai da sessão (a saída já apaga a cópia offline) e volta ao login.
+- Primeiros passos: `GET /v1/onboarding` derivado dos dados (admin: configurações, equipe, produtos; todos: cliente, oportunidade, pauta, venda; vendedor só os dele). Lista no início, some quando tudo está feito, ao "Ocultar" ou sem rede.
+- Builds:
+  - Android: assina só com `android/key.properties` (fora do git); sem ele, a release falha (nunca chave de debug). R8 e shrink ligados.
+  - `scripts/build-release.sh android|ios|web`: exige HTTPS; Android e web com `TONIS_BILLING_UI`, iOS nunca; o APK sai com o SHA-256 para publicar no backoffice.
+  - Validado nesta máquina com keystore descartável: APK release (62 MB, assinatura conferida com apksigner, `libsqlite3mc.so` nas 3 arquiteturas) e iOS release sem assinatura (`sqlite3mc.framework`). No binário iOS, os marcadores de cobrança aparecem 0 vezes (o texto de controle aparece).
+- **Correção:** o `ApiClient` tratava 2xx sem corpo como resposta inesperada. Com isso, "Receber código" do cadastro e do primeiro acesso (202 sem corpo) falharia contra o servidor real. Nenhum teste cobria esse passo; agora há teste.
+- Limitações conhecidas:
+  - Ainda **não existe job que apague os dados** quando a assinatura chega a PURGED (60 dias após cancelar ou encerrar). Entra na iteração 10, com ledger de exclusão em backups.
+  - Quem já tinha conta antes da V18 não é obrigado a aceitar os termos de novo (só ao definir senha). Falta tela de reaceite quando a versão mudar.
+  - "Ocultar" os primeiros passos vale até fechar o app.
+  - Conta demo para revisão da Apple (6.11, org `is_demo` com dados sintéticos e TOTP conhecido) não foi feita.
+  - IDs das lojas (`br.com.tonis.tonis_crm` no Android, `br.com.tonis.tonisCrm` no iOS) ainda são os gerados; trocar antes da primeira publicação (depois não muda).
+  - `ITSAppUsesNonExemptEncryption` (exportação de criptografia, Apple) não foi declarado: decidir com o banco local cifrado em mente.
+  - Instalação em aparelho real não foi testada (só build).
 
 **Falta na iteração 0:**
 - Gerar o cliente a partir do OpenAPI quando o contrato crescer (hoje é escrito à mão; o teste `test/live` pega divergências).
