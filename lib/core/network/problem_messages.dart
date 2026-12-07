@@ -66,6 +66,9 @@ String problemMessage(Object error) => switch (error) {
       'Só um administrador dá a segunda aprovação.',
     'reason-required' => 'Escreva o motivo (5 a 500 caracteres).',
     'status-invalid' => 'Filtro inválido.',
+    'confirmation-mismatch' => 'O texto de confirmação não confere.',
+    'terms-not-accepted' =>
+      'Aceite os Termos de Uso e a Política de Privacidade vigentes. Atualize o app se precisar.',
     'ai-disabled' => 'O assistente de IA está desligado na empresa.',
     'ai-provider-not-allowed' =>
       'Esta opção de IA não está liberada na empresa.',

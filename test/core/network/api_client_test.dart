@@ -157,6 +157,11 @@ void main() {
       expect(await api.send('DELETE', '/v1/members/m-1'), isNull);
     });
 
+    test('202 sem corpo (cadastro, primeiro acesso) devolve null', () async {
+      final api = _client((_) async => http.Response('', 202));
+      expect(await api.send('POST', '/v1/auth/password-setup'), isNull);
+    });
+
     test('lista JSON e tipo errado', () async {
       final api = _client((_) async => _json(200, [1, 2]));
       expect(await api.getJsonList('/v1/catalog/plans'), [1, 2]);

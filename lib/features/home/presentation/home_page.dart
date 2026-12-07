@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/me.dart';
 import '../../../core/design_system/design_system.dart';
+import '../../onboarding/presentation/onboarding_checklist.dart';
 import '../../subscription/presentation/subscription_alert_banner.dart';
 
 /// Início provisório: atalhos para as telas prontas. O painel real vem com vendas.
@@ -42,6 +43,11 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text("TONI'S CRM"),
         actions: [
+          IconButton(
+            tooltip: 'Minha conta',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/conta'),
+          ),
           TextButton(
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),
             child: const Text('Sair'),
@@ -60,6 +66,7 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: ConcreteSpacing.md),
           ],
           const SubscriptionAlertBanner(),
+          const OnboardingChecklist(),
           entry(
             'Painel',
             'Vendas, funil, comissão, metas e ranking',
@@ -87,6 +94,11 @@ class HomePage extends ConsumerWidget {
             'Assistente de IA',
             'Resumo do cliente, créditos e consentimentos',
             '/configuracoes/ia',
+          ),
+          entry(
+            'Minha conta',
+            'Dados, termos, sair e excluir a conta',
+            '/conta',
           ),
           entry('Design system', 'Componentes do tema Concreto', '/design'),
         ],

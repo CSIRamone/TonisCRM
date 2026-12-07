@@ -7,6 +7,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/auth_models.dart';
 import '../../../core/design_system/design_system.dart';
 import '../../../core/network/problem_messages.dart';
+import '../../legal/domain/legal_texts.dart';
 import 'auth_widgets.dart';
 
 /// Passos comuns a cadastro e primeiro acesso: código por e-mail + senha, MFA, códigos de
@@ -40,6 +41,7 @@ class _EmailCodeFlowState extends ConsumerState<EmailCodeFlow> {
   final _confirm = TextEditingController();
   final _name = TextEditingController();
   bool _busy = false;
+  bool _acceptedTerms = false;
   String? _error;
 
   @override
@@ -64,6 +66,13 @@ class _EmailCodeFlowState extends ConsumerState<EmailCodeFlow> {
       setState(() => _error = 'As senhas não conferem.');
       return;
     }
+    if (!_acceptedTerms) {
+      setState(
+        () => _error =
+            'Para continuar, aceite os Termos de Uso e a Política de Privacidade.',
+      );
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -75,6 +84,7 @@ class _EmailCodeFlowState extends ConsumerState<EmailCodeFlow> {
             email: _email!,
             code: _code.text.trim(),
             password: _password.text,
+            termsVersion: kTermsVersion,
             displayName: widget.askName ? _name.text.trim() : null,
           );
       if (!mounted) return;
@@ -170,7 +180,32 @@ class _EmailCodeFlowState extends ConsumerState<EmailCodeFlow> {
                   ),
                   onSubmitted: (_) => _verify(),
                 ),
-                const SizedBox(height: ConcreteSpacing.lg),
+                const SizedBox(height: ConcreteSpacing.md),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _acceptedTerms,
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() => _acceptedTerms = v ?? false),
+                  title: const Text(
+                    'Li e aceito os Termos de Uso e a Política de Privacidade.',
+                  ),
+                ),
+                Wrap(
+                  spacing: ConcreteSpacing.sm,
+                  children: [
+                    TextButton(
+                      onPressed: () => context.push('/termos'),
+                      child: const Text('Ler os Termos de Uso'),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push('/privacidade'),
+                      child: const Text('Ler a Política de Privacidade'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ConcreteSpacing.md),
                 FilledButton(
                   onPressed: _busy ? null : _verify,
                   child: const Text('Continuar'),

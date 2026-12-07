@@ -70,7 +70,7 @@ class ApiClient {
     throw UnexpectedResponse(response.statusCode);
   }
 
-  /// POST/PATCH/DELETE. Devolve o objeto JSON da resposta, ou `null` em 204.
+  /// POST/PATCH/DELETE. Devolve o objeto JSON da resposta, ou `null` em 204 (ou 2xx sem corpo).
   ///
   /// [idempotencyKey]: a mesma chave deve ser reenviada ao repetir a mesma operação
   /// (ex. depois de uma falha de rede), para o servidor não executá-la duas vezes.
@@ -207,7 +207,11 @@ class ApiClient {
 
   Object? _decode(http.Response response) {
     final status = response.statusCode;
-    if (status == 204) return null;
+    // 204, ou 2xx sem corpo (ex. 202 do cadastro e do primeiro acesso): sem conteúdo.
+    if (status == 204 ||
+        (status >= 200 && status < 300 && response.bodyBytes.isEmpty)) {
+      return null;
+    }
     final contentType = response.headers['content-type'] ?? '';
     final body = _tryJson(response);
     if (status >= 200 && status < 300) {

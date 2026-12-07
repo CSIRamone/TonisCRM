@@ -36,6 +36,7 @@ class AuthRepository {
     required String email,
     required String code,
     required String password,
+    required int termsVersion,
     String? displayName,
   }) async => MfaChallenge.fromJson(
     _required(
@@ -46,6 +47,7 @@ class AuthRepository {
           'email': email,
           'code': code,
           'password': password,
+          'termsVersion': termsVersion,
           if (displayName != null && displayName.isNotEmpty)
             'displayName': displayName,
         },

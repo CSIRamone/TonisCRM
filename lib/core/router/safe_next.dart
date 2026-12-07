@@ -26,7 +26,15 @@ const kProtectedSections = {
   'equipe',
   'comissoes',
   'configuracoes',
+  'conta',
 };
 
 /// Rotas abertas sem login.
-const kPublicPaths = {'/login', '/cadastro', '/primeiro-acesso', '/design'};
+const kPublicPaths = {
+  '/login',
+  '/cadastro',
+  '/primeiro-acesso',
+  '/design',
+  '/termos',
+  '/privacidade',
+};
